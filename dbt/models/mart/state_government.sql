@@ -9,6 +9,10 @@
 -- within a week are joined. governor_term_end is the end date of the role held on the day, the
 -- end of the current term as Open States records it. The office is the first capitol (or
 -- primary) office listed; the contact form is the first link noted as a form.
+--
+-- A state can have no governor on the day: Alaska's and Hawaii's terms ended on 2026-12-07 and
+-- Open States had not recorded the next ones. The row then names the snapshot that was read, which
+-- is every person's source (raw.state_person is replaced whole), so its provenance is never null.
 with as_of as (
     select {{ states_as_of() }} as day
 ),
@@ -106,6 +110,15 @@ governor_party as (
     order by pa.person_id, pa.party_index desc
 ),
 
+snapshot as (
+    select
+        source_url,
+        fetched_at
+    from {{ ref('stg_state_people') }}
+    order by fetched_at desc, source_url
+    limit 1
+),
+
 chambers as (
     select
         c.state,
@@ -151,8 +164,8 @@ select
     -- legislature (Nebraska)
     c.by_registration,
     (select day from as_of) as as_of,
-    p.source_url,
-    p.fetched_at
+    coalesce(p.source_url, snapshot.source_url) as source_url,
+    coalesce(p.fetched_at, snapshot.fetched_at) as fetched_at
 from {{ ref('fips') }} as f
 inner join chambers as c on c.state = f.state_abbr
 left join governor as g on g.state = f.state_abbr
@@ -161,3 +174,4 @@ left join governor_party as gp on gp.person_id = g.person_id
 left join governor_since as gs on gs.person_id = g.person_id
 left join governor_office as gof on gof.person_id = g.person_id
 left join governor_form as gf on gf.person_id = g.person_id
+left join snapshot on true

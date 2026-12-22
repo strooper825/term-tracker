@@ -4,7 +4,8 @@ Every name is invented. The people are placed in real districts from dbt/seeds/s
 so the mart joins as it does on live data. What the fixture sets up:
 
 * a governor for every state in the seed: Republican, except California (Democratic) and Puerto
-  Rico (Partido Nuevo Progresista);
+  Rico (Partido Nuevo Progresista); Hawaii's term has ended with no successor recorded, as on
+  2026-12-08, so Hawaii has no governor;
 * California: 30 of 40 senators and 41 of 80 assembly members Democratic, the rest Republican
   -> a Democratic supermajority, a Democratic majority, and Democratic control;
 * Nebraska: 49 nonpartisan senators -> a nonpartisan legislature;
@@ -109,6 +110,8 @@ def people() -> list[tuple[str, str, dict]]:
                 }
             ],
         )
+        if state == "HI":
+            governor["roles"][0]["end_date"] = "2025-12-01"
         out.append((state, "executive", governor))
 
     def add(state: str, chamber: str, parties: list[str]) -> None:

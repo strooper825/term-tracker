@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 
+import httpx
 import pytest
 from sqlalchemy import Engine, text
 
@@ -27,6 +28,28 @@ def test_latest_commit_reads_the_sha():
 def test_latest_commit_refuses_an_answer_without_one():
     with pytest.raises(SourceShapeError, match="no commit sha"):
         src.latest_commit(lambda url: b'{"message": "rate limited"}')
+
+
+@pytest.mark.parametrize("token", [None, "test-token"])
+def test_only_the_api_request_carries_the_github_token(monkeypatch, token):
+    seen: dict[str, str | None] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen[str(request.url)] = request.headers.get("Authorization")
+        return httpx.Response(200, content=b"{}")
+
+    real = httpx.Client
+    monkeypatch.setattr(
+        httpx, "Client", lambda **kw: real(transport=httpx.MockTransport(handler), **kw)
+    )
+    if token:
+        monkeypatch.setenv("GITHUB_TOKEN", token)
+    else:
+        monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    tarball_url = src.TARBALL_URL.format(sha=SHA)
+    src._fetch_bytes(src.COMMIT_URL)
+    src._fetch_bytes(tarball_url)
+    assert seen == {src.COMMIT_URL: token and f"Bearer {token}", tarball_url: None}
 
 
 def test_read_people_keeps_recent_roles_in_scope_only():

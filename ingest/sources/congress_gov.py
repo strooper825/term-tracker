@@ -491,12 +491,13 @@ def run_incremental(client: CongressGovClient, settings: Any, *, full_refresh: b
     stopped with two thirds of its budget unspent. Every record is its own transaction and the
     queue and watermark are in the database, so starting again loses at most the record that
     was being written: the listing costs two requests and the queue resumes where it stopped.
-    The request budget is for the whole run, not for each attempt.
+    The request and time budgets are for the whole run, not for each attempt.
     """
     # imported here: that module builds on this one
     from ingest.sources import congress_gov_queue
 
     spent_before = client.requests_made
+    deadline = time.monotonic() + settings.bill_time_budget_minutes * 60
     reconnects = 0
     while True:
         budget = settings.bill_request_budget - (client.requests_made - spent_before)
@@ -507,6 +508,7 @@ def run_incremental(client: CongressGovClient, settings: Any, *, full_refresh: b
                     client,
                     settings.current_congress,
                     request_budget=max(budget, 0),
+                    deadline=deadline,
                     full_refresh=full_refresh,
                 )
             break

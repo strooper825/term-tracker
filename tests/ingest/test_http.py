@@ -35,6 +35,11 @@ def test_retries_on_429_then_succeeds() -> None:
     assert waits == [7.0, 2.0]  # Retry-After honoured, then doubled backoff
 
 
+def test_retries_cloudflare_origin_errors() -> None:
+    client = _client([httpx.Response(522), httpx.Response(200, text="ok")])
+    assert fetch_text("https://x.example/f", client=client, sleep=lambda _: None) == "ok"
+
+
 def test_gives_up_after_retries() -> None:
     client = _client([httpx.Response(500)] * 3)
     with pytest.raises(httpx.HTTPStatusError):

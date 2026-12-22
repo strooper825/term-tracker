@@ -83,6 +83,9 @@ jobs:
       # A dispatch can override it for one run. Unset everywhere means full, as before.
       BILL_INGEST_MODE: ${{ inputs.bill_ingest_mode || vars.BILL_INGEST_MODE || 'full' }}
       BILL_REQUEST_BUDGET: ${{ inputs.bill_request_budget || vars.BILL_REQUEST_BUDGET || '9000' }}
+      # Stop reading queued bills after this long, whatever the budget, so that the other sources
+      # and the build fit in the job's 180 minutes when Congress.gov is slow (2026-12-20).
+      BILL_TIME_BUDGET_MINUTES: ${{ vars.BILL_TIME_BUDGET_MINUTES || '150' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -113,6 +116,10 @@ jobs:
         run: dbt seed --project-dir dbt --profiles-dir dbt --no-use-colors
 
       - name: Ingest (all sources, votes before bills)
+        env:
+          # openstates_people asks the GitHub API for a commit; unauthenticated requests share
+          # the runner address's 60 an hour and were refused on 2026-12-12.
+          GITHUB_TOKEN: ${{ github.token }}
         run: python -m ingest.run --source all ${{ inputs.full_refresh == true && '--full-refresh' || '' }}
 
       - name: dbt build (seeds, models, tests)

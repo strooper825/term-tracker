@@ -70,6 +70,16 @@ def test_an_empty_legislature_has_no_majority(states):
     assert nv["control"] == "split"
 
 
+def test_a_state_with_no_governor_recorded_is_still_served(client, states):
+    """Alaska and Hawaii on 2026-12-08: the row had no source and every states page failed."""
+    assert states["HI"]["governor"] is None
+    for path in ("/api/v1/states/hi", "/api/v1/states/hi/legislators"):
+        response = client.get(path)
+        assert response.status_code == 200
+        (source,) = response.json()["sources"]
+        assert source["source_url"] and source["fetched_at"]
+
+
 def test_state_detail_lists_districts_and_seated_members(client, built_mart):
     response = client.get("/api/v1/states/ca")
     assert response.status_code == 200
