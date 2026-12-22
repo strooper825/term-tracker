@@ -11,7 +11,9 @@ import httpx
 log = logging.getLogger("ingest.http")
 
 USER_AGENT = "term-tracker/0.1 (+https://github.com/strooper825/term-tracker)"
-RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
+# 520 to 524 are Cloudflare's: it could not reach the origin or gave up waiting for it.
+# Congress.gov answered one 522 on 2026-12-16 and the bills source stopped on it.
+RETRY_STATUSES = frozenset({429, 500, 502, 503, 504, 520, 521, 522, 523, 524})
 
 
 class SourceUnavailable(RuntimeError):

@@ -798,7 +798,9 @@ models:
   - name: state_government
     description: >
       Each state's government on the States section's day (ADR 0035): the governor (DC's mayor)
-      and who controls it, R, D, I, N or split.
+      and who controls it, R, D, I, N or split. The governor columns are null while Open States
+      records none; source_url and fetched_at are not, because the API requires them
+      (assert_state_government_has_source).
     columns:
       - name: state
         tests: [unique, not_null]

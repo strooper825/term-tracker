@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     # Incremental mode stops reading queued bills after this many requests in one run and
     # leaves the rest queued: 9,000 is under two hours at 5,000 an hour.
     bill_request_budget: int = 9000
+    # ... or after this many minutes. Congress.gov slowed to about 8 requests a minute on
+    # 2026-12-20 and the run hit the workflow's 180-minute limit, so nothing after it ran.
+    bill_time_budget_minutes: int = 150
 
     # Ingestion (OpenFEC, Phase 2). Same api.data.gov key scheme; see .env.example.
     fec_api_key: str | None = None

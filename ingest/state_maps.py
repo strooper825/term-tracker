@@ -65,7 +65,7 @@ CENSUS_FILES = {"upper": "sldu", "lower": "sldl"}
 CODE_FIELD = {"upper": "SLDUST", "lower": "SLDLST"}
 
 # Seats with no shape of their own, by state and chamber: the DC Council's chair and at-large
-# members, Puerto Rico's at-large legislators, Maine's two non-voting tribal representatives,
+# members, Puerto Rico's at-large legislators, Maine's four non-voting tribal representatives,
 # and New Hampshire's floterial districts, which overlay several ordinary districts and are not
 # in the Census file.
 SHAPELESS = {
@@ -75,6 +75,8 @@ SHAPELESS = {
     ("ME", "lower"): {
         "Passamaquoddy Tribe": "non-voting",
         "Houlton Band of Maliseet Indians": "non-voting",
+        "Mi'kmaq Nation": "non-voting",
+        "Penobscot Nation": "non-voting",
     },
 }
 FLOTERIAL_STATES = {("NH", "lower")}

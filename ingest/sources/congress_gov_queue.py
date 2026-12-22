@@ -18,8 +18,8 @@ A run has two phases.
    that reads such a record reports whether it had in fact changed.
 2. **Drain.** Read queued records, most urgent first, one transaction each: the detail, the
    lists that are due, and the deletion of the queue row. It stops when the queue is empty or
-   the run's request budget is spent; what is left stays queued. A run that is cancelled or
-   crashes loses at most the record it was reading.
+   the run's request or time budget is spent; what is left stays queued. A run that is
+   cancelled or crashes loses at most the record it was reading.
 
 A record that cannot be fetched (a status error after the retries) stays queued with its
 attempt counted and does not stop the others; after ``MAX_ATTEMPTS`` it is read last and named
@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -224,6 +225,7 @@ class Drained:
     lists_read: int = 0
     requests: int = 0
     budget_spent: bool = False
+    out_of_time: bool = False
     # records the weekly comparison queued, and how many of them had really changed
     resweep_read: int = 0
     resweep_changed: int = 0
@@ -249,8 +251,12 @@ def drain(
     request_budget: int,
     fetched_at: datetime,
     full_refresh: bool = False,
+    deadline: float | None = None,
 ) -> Drained:
-    """Phase 2: read queued records, one transaction each, until empty or out of budget."""
+    """Phase 2: read queued records, one transaction each, until empty or out of budget.
+
+    ``deadline`` is a :func:`time.monotonic` value after which no further record is started.
+    """
     result = Drained()
     queue = _queued(conn, congress)
     existing = _existing_state(conn)
@@ -260,6 +266,9 @@ def drain(
     for key, reason in queue:
         if client.requests_made - start >= request_budget:
             result.budget_spent = True
+            break
+        if deadline is not None and time.monotonic() >= deadline:
+            result.out_of_time = True
             break
         where = (key.congress, key.bill_type, key.bill_number)
         try:
@@ -341,6 +350,8 @@ def summary_lines(
         lines.append(
             f"Stopped at the request budget ({request_budget}); still queued: {remaining}."
         )
+    elif drained.out_of_time:
+        lines.append(f"STOPPED AT THE TIME LIMIT; still queued: {remaining}.")
     elif remaining:
         lines.append(f"Still queued: {remaining}.")
     else:
@@ -353,7 +364,7 @@ def summary_lines(
 
 def report(lines: list[str]) -> None:
     for line in lines:
-        loud = line.startswith(("RE-SWEEP FOUND", "COULD NOT"))
+        loud = line.startswith(("RE-SWEEP FOUND", "COULD NOT", "STOPPED AT THE TIME"))
         (log.warning if loud else log.info)("incremental: %s", line)
         if loud:
             print(f"::warning::{line}")
@@ -373,6 +384,7 @@ def load(
     request_budget: int,
     full_refresh: bool = False,
     now: datetime | None = None,
+    deadline: float | None = None,
 ) -> int:
     """Enumerate, then drain. Returns rows loaded.
 
@@ -389,6 +401,7 @@ def load(
             request_budget=request_budget,
             fetched_at=started_at,
             full_refresh=full_refresh,
+            deadline=deadline,
         )
         left = queue_depth(conn, congress)
         conn.commit()

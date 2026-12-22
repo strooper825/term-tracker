@@ -6,7 +6,9 @@ lieutenant governors, ``retired/`` for people who have left, and ``committees/``
 legislative committee with its members. Each run asks GitHub for the newest
 commit of ``main`` and, when it differs from the commit last loaded, downloads that commit as one
 tarball (about 5 MB) and reads it in memory. Nothing else on GitHub is touched and no API key is
-needed.
+needed. When ``GITHUB_TOKEN`` is set (the nightly passes the workflow's own token) the commit
+request carries it: without one GitHub allows 60 requests an hour per address, which hosted
+runners share, and it refused the run of 2026-12-12.
 
 Kept: everyone in the 50 states, DC and Puerto Rico with a legislative or governor role that
 was held on or after :data:`KEEP_SINCE`, which covers the archived build's date as well as the
@@ -21,18 +23,20 @@ from __future__ import annotations
 import io
 import json
 import logging
+import os
 import re
 import tarfile
 from collections.abc import Callable, Iterator
 from datetime import UTC, date, datetime
 from typing import Any
 
+import httpx
 import yaml
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
 from ingest.db import connect
-from ingest.http import fetch_response
+from ingest.http import USER_AGENT, fetch_response
 from ingest.load import record_run, upsert
 from ingest.models.openstates_people import Committee, Person
 from ingest.shape import shape_error, validate
@@ -66,7 +70,13 @@ LatestCommit = Callable[[], str]
 
 
 def _fetch_bytes(url: str) -> bytes:
-    return fetch_response(url, timeout=120.0).content
+    token = os.environ.get("GITHUB_TOKEN")
+    if url != COMMIT_URL or not token:
+        return fetch_response(url, timeout=120.0).content
+    # only the API request carries the token, never the tarball download
+    headers = {"User-Agent": USER_AGENT, "Authorization": f"Bearer {token}"}
+    with httpx.Client(headers=headers, timeout=120.0, follow_redirects=True) as client:
+        return fetch_response(url, client=client).content
 
 
 def latest_commit(fetch: Fetch = _fetch_bytes) -> str:

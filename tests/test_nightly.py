@@ -128,6 +128,12 @@ def test_ingest_workflow_shape() -> None:
     )
     assert ingest["env"]["BILL_REQUEST_BUDGET"].endswith("|| '9000' }}")
     assert inputs["bill_ingest_mode"]["default"] == ""
+    # The bill reader stops well inside the job's limit, so a slow Congress.gov cannot keep the
+    # other sources and the build from running (2026-12-20).
+    assert ingest["env"]["BILL_TIME_BUDGET_MINUTES"].endswith("|| '150' }}")
+    assert ingest["timeout-minutes"] - 150 >= 30
+    ingest_step = next(s for s in ingest["steps"] if s.get("name", "").startswith("Ingest"))
+    assert ingest_step["env"]["GITHUB_TOKEN"] == "${{ github.token }}"
     order = _step_order(
         ingest["steps"], ("Migrate", "dbt seed", "Ingest", "dbt build", "Freshness check")
     )

@@ -8,6 +8,7 @@ from the 119th's fixtures.
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Callable, Iterator
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -86,6 +87,7 @@ def test_run_hands_over_to_the_queue_in_incremental_mode(monkeypatch: pytest.Mon
         congress_gov_api_key="k",
         bill_ingest_mode="incremental",
         bill_request_budget=77,
+        bill_time_budget_minutes=2,
         current_congress=CONGRESS,
     )
     monkeypatch.setattr(src, "get_settings", lambda: settings)
@@ -94,8 +96,11 @@ def test_run_hands_over_to_the_queue_in_incremental_mode(monkeypatch: pytest.Mon
         queue, "load", lambda conn, client, congress, **kw: calls.append({"c": congress, **kw}) or 5
     )
     monkeypatch.setattr(src, "load", lambda *a, **kw: pytest.fail("the full load ran"))
+    monkeypatch.setattr(src.time, "monotonic", lambda: 1000.0)
     assert src.run(full_refresh=True) == 5
-    assert calls == [{"c": CONGRESS, "request_budget": 77, "full_refresh": True}]
+    assert calls == [
+        {"c": CONGRESS, "request_budget": 77, "deadline": 1120.0, "full_refresh": True}
+    ]
 
 
 def test_a_dropped_database_connection_reconnects_and_spends_only_what_is_left(
@@ -106,6 +111,7 @@ def test_a_dropped_database_connection_reconnects_and_spends_only_what_is_left(
 
     opened: list[object] = []
     budgets: list[int] = []
+    deadlines: list[float] = []
 
     class Conn:
         def __enter__(self) -> Conn:
@@ -117,6 +123,7 @@ def test_a_dropped_database_connection_reconnects_and_spends_only_what_is_left(
 
     def load(conn: object, client: CongressGovClient, congress: int, **kw: int) -> int:
         budgets.append(kw["request_budget"])
+        deadlines.append(kw["deadline"])
         client.requests_made += 30
         if len(budgets) < 3:
             raise OperationalError("consuming input failed: SSL connection has been closed")
@@ -140,6 +147,7 @@ def test_a_dropped_database_connection_reconnects_and_spends_only_what_is_left(
     # a new connection each time, and one budget across all three attempts
     assert len(opened) == 3
     assert budgets == [100, 70, 40]
+    assert len(set(deadlines)) == 1  # and one time limit
     assert waits == [src.RECONNECT_WAIT_SECONDS, 2 * src.RECONNECT_WAIT_SECONDS]
     assert "closed the connection 2 time(s)" in (tmp_path / "summary.md").read_text()
 
@@ -476,3 +484,27 @@ def test_freshness_fails_when_a_changed_bill_has_waited_too_long(
         assert queue_problems(late) == [
             "congress_gov_bills: 1 changed bills have waited over 72 h to be read"
         ]
+
+
+@pytestmark_db
+def test_a_run_that_reaches_its_time_limit_leaves_the_rest_queued_for_the_next(
+    migrated_engine: Engine, api: Api
+) -> None:
+    """Congress.gov slowed down on 2026-12-20 and the job was cancelled before the build."""
+    api.bills = [(path, "2027-02-20") for path in BILLS]
+    with connect() as conn:
+        queue.load(
+            conn,
+            api.client(),
+            CONGRESS,
+            request_budget=10_000,
+            now=DAY0,
+            deadline=time.monotonic(),
+        )
+    state = _state(migrated_engine)
+    assert (state["held"], state["queued"], state["status"]) == (0, 3, "success")
+    assert "STOPPED AT THE TIME LIMIT; still queued: 3 backfill." in _summary()
+
+    _run(api, DAY0 + timedelta(days=1))
+    state = _state(migrated_engine)
+    assert (state["held"], state["queued"]) == (3, 0)

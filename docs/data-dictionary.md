@@ -1299,7 +1299,7 @@ state legislative district files. `state_chambers`: `state`, `chamber` (`upper`,
 `legislature`), `chamber_name`, `legislature_name`, `title`, `seats` (voting seats; 102 chambers,
 7,480 seats). `state_districts`: `state`, `chamber`, `district` (Open States' name), `seats`,
 `shape` (Census code in `site/public/maps/states/{abbr}.json`, blank when none), `note`
-(`at-large`, `floterial`, `non-voting`); 6,911 rows.
+(`at-large`, `floterial`, `non-voting`); 6,913 rows.
 
 ### `seed.state_party_registration`
 
