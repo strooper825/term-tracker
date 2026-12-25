@@ -5,7 +5,6 @@ import { PageShell } from '@/components/SiteFrame';
 import { api } from '@/lib/api';
 import { OFFICES, OFFICE_LABEL, type Office } from '@/lib/elections';
 import { listElectionMaps, loadElectionMap, mapHref } from '@/lib/electionsContent';
-import { SOON_RACES } from '@/lib/sections';
 
 export const dynamic = 'force-static';
 export const dynamicParams = false;
@@ -49,7 +48,6 @@ export default async function ElectionMapPage({ params }: { params: Params }) {
       href: mapHref({ cycle: ref.cycle, office }),
       active: office === ref.office,
     })),
-    ...SOON_RACES.filter((r) => r.slug === 'house').map((r) => ({ label: r.label, href: `/elections/${r.slug}`, soon: true })),
   ];
   const cycles: MapLink[] = [...new Set(all.map((m) => m.cycle))]
     .sort((a, b) => a - b)

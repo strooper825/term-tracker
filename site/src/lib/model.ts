@@ -518,7 +518,7 @@ function displayUrl(url: string): string {
 }
 
 /** The Contact tab from mart.member_contact, or null when the source has nothing for the member,
- *  in which case the tab is shown as not yet published. Values are the source's, unaltered
+ *  in which case the tab is left out. Values are the source's, unaltered
  *  beyond dropping the scheme from a displayed web address. */
 export function buildContact(c: ContactResponse): ContactModel | null {
   const reach: ContactRow[] = [];
@@ -629,8 +629,8 @@ export interface StatementsModel {
 }
 
 /** The Public statements tab from mart.statement_source and mart.statement, or null when there
- *  is nowhere to send a reader (the tab is then not yet published). A feed member with nothing
- *  loaded yet falls back to the link, so the tab is never empty. */
+ *  is nowhere to send a reader. A feed member with nothing loaded yet falls back to the link,
+ *  which the Contact tab carries (withPressLink), so the tab is never empty. */
 export function buildStatements(r: StatementsResponse): StatementsModel | null {
   if (r.mode === 'none' || !r.press_url || !r.label) return null;
   const base = {
@@ -659,6 +659,28 @@ export function buildStatements(r: StatementsResponse): StatementsModel | null {
     statements,
     total: r.total,
     newest: statements[0].dateLabel,
+  };
+}
+
+/** The Contact rows with the office's press page added, for a member with no feed to read here.
+ *  A link that is only the official website is left out when Contact already lists the website. */
+export function withPressLink(
+  contact: ContactModel | null,
+  statements: StatementsModel | null,
+): ContactModel | null {
+  if (statements?.mode !== 'link') return contact;
+  const reach = contact?.reach ?? [];
+  if (!statements.isPressPage && reach.some((r) => r.label === 'Website')) return contact;
+  const row: ContactRow = {
+    label: statements.isPressPage ? 'Press releases' : 'Website',
+    value: displayUrl(statements.pressUrl),
+    href: statements.pressUrl,
+  };
+  const at = reach[0]?.label === 'Website' ? 1 : 0;
+  return {
+    reach: [...reach.slice(0, at), row, ...reach.slice(at)],
+    visit: contact?.visit ?? [],
+    sourceUrl: contact?.sourceUrl ?? null,
   };
 }
 

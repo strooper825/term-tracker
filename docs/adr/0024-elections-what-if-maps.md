@@ -1,7 +1,8 @@
 # 0024. Elections is a set of what-if maps the owner feeds by hand
 
 Date: 2026-11-14
-Status: Accepted
+Status: Accepted. Amended 2026-12-25: House is no longer listed as "soon" and its placeholder page is
+removed until a House map is built.
 
 ## Context
 

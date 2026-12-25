@@ -32,7 +32,6 @@ export interface MapLink {
   label: string;
   href: string;
   active?: boolean;
-  soon?: boolean;
 }
 
 interface Shapes {
@@ -203,25 +202,18 @@ export function ElectionMap({ map, offices, cycles }: { map: ElectionMapData; of
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-rule">
         <nav aria-label="Race" className="flex flex-wrap gap-1">
-          {offices.map((o) =>
-            o.soon ? (
-              <span key={o.label} className="inline-flex items-center gap-2 min-h-[44px] px-4 text-[15px] text-ink2 border-b-[3px] border-transparent">
-                {o.label}
-                <span className="text-micro font-semibold uppercase tracking-[0.06em] px-1.5 py-0.5 rounded-chip bg-lockBg text-ink2">Soon</span>
-              </span>
-            ) : (
-              <a
-                key={o.label}
-                href={o.href}
-                aria-current={o.active ? 'page' : undefined}
-                className={`inline-flex items-center min-h-[44px] px-4 text-[15px] border-b-[3px] ${
-                  o.active ? 'font-semibold text-ink border-navy' : 'text-ink2 border-transparent hover:text-ink'
-                }`}
-              >
-                {o.label}
-              </a>
-            ),
-          )}
+          {offices.map((o) => (
+            <a
+              key={o.label}
+              href={o.href}
+              aria-current={o.active ? 'page' : undefined}
+              className={`inline-flex items-center min-h-[44px] px-4 text-[15px] border-b-[3px] ${
+                o.active ? 'font-semibold text-ink border-navy' : 'text-ink2 border-transparent hover:text-ink'
+              }`}
+            >
+              {o.label}
+            </a>
+          ))}
         </nav>
         {views.length > 1 && (
           <div role="group" aria-label="View" className="flex border border-rule rounded-full overflow-hidden mb-2">

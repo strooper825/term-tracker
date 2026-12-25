@@ -1,9 +1,10 @@
 'use client';
 
 // The Public statements tab (ADR 0015). A member whose office publishes a feed the pipeline can
-// read gets the releases as a searchable, scrolling list; every other member gets a link to the
-// office's own press page. All releases are embedded at build time; search runs in the browser
-// over title, topics and the opening text, and every release links to the office's page.
+// read gets the releases as a searchable, scrolling list; for every other member the link to the
+// office's own press page is on the Contact tab. All releases are embedded at build time; search
+// runs in the browser over title, topics and the opening text, and every release links to the
+// office's page.
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { StatementRow, StatementsModel } from '@/lib/model';
 import { SourceLink } from './SiteChrome';
@@ -197,45 +198,17 @@ function StatementFeed({ model }: { model: StatementsModel }) {
   );
 }
 
-function PressPageLink({ model, name }: { model: StatementsModel; name: string }) {
-  return (
-    <section
-      aria-labelledby="statements-title"
-      className="border border-rule rounded-card bg-card px-[18px] pt-4 pb-[18px] flex flex-col gap-3"
-    >
-      <h2 id="statements-title" className="text-heading font-semibold text-ink m-0">
-        Press releases
-      </h2>
-      <p className="text-body text-ink2 leading-relaxed m-0 max-w-[62ch]">
-        This site does not reproduce {name}&rsquo;s press releases. They are on the
-        office&rsquo;s own website.
-      </p>
-      <a
-        href={model.pressUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="self-start text-base font-semibold text-white bg-navy rounded-ctl px-3.5 py-2"
-      >
-        {model.isPressPage ? `Press releases on ${model.label}` : `Official website: ${model.label}`} ↗
-      </a>
-    </section>
-  );
-}
-
-export function StatementsTab({ model, name }: { model: StatementsModel; name: string }) {
+export function StatementsTab({ model }: { model: StatementsModel }) {
   return (
     <div className="flex flex-col gap-5 max-w-[860px]">
-      {model.mode === 'feed' ? <StatementFeed model={model} /> : <PressPageLink model={model} name={name} />}
+      <StatementFeed model={model} />
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <p className="text-meta text-ink2 m-0 max-w-[62ch]">
-          {model.mode === 'feed'
-            ? `Press releases as published on ${model.label}, refreshed nightly. Search covers each release’s title, topics and opening text. These are the office’s words, not this site’s; its own page is the record.`
-            : 'The office’s own page is the record; this site links to it and does not copy it.'}
+          Press releases as published on {model.label}, refreshed nightly. Search covers each
+          release&rsquo;s title, topics and opening text. These are the office&rsquo;s words, not
+          this site&rsquo;s; its own page is the record.
         </p>
-        <SourceLink
-          href={model.pressUrl}
-          title={model.isPressPage ? 'Open the office’s press page' : 'Open the office’s website'}
-        />
+        <SourceLink href={model.pressUrl} title="Open the office’s press page" />
       </div>
     </div>
   );

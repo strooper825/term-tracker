@@ -74,7 +74,7 @@ function dashboard(
   fundraising = STEIL_FUNDRAISING,
   contact = STEIL_CONTACT,
   statements: StatementsModel | null = null,
-  // the constituency fixtures are Steil's and Cotton's; any other member gets the not-yet-published tab
+  // the constituency fixtures are Steil's and Cotton's; any other member has no such tab
   constituency = detail === STEIL ? STEIL_CONSTITUENCY : NO_CONSTITUENCY,
   stockTrades: StockTradesResponse = detail === COTTON ? COTTON_SENATE : STEIL_NO_FILINGS,
 ) {
@@ -123,7 +123,7 @@ describe('member dashboard: given these mart rows, this text renders', () => {
     expect(screen.getByText('Members', { selector: 'a.text-ink2' })).toHaveAttribute('href', '/members');
   });
 
-  it('next election, committees, key dates, and the locked tabs', () => {
+  it('next election, committees, key dates, and no placeholder tab', () => {
     render(dashboard());
     const election = screen.getByText('Next election').closest('section')!;
     expect(within(election).getByText('Nov 3, 2026')).toBeInTheDocument();
@@ -139,11 +139,8 @@ describe('member dashboard: given these mart rows, this text renders', () => {
     expect(within(card).getAllByText('Chair')).toHaveLength(2); // agrees with the stat note
     expect(within(card).getByText('Subcommittee chair')).toBeInTheDocument();
     expect(screen.getByText('Wisconsin partisan primary')).toBeInTheDocument();
-    for (const title of ['Public statements']) {
-      expect(screen.getByRole('tab', { name: new RegExp(title) })).toBeInTheDocument();
-      expect(screen.getByRole('region', { hidden: true, name: `${title} (not yet published)` })).toBeInTheDocument();
-    }
-    expect(screen.getAllByText('Coming in a future release')).toHaveLength(1); // only Public statements is not live for a member with no feed
+    expect(screen.queryByText('Soon')).not.toBeInTheDocument();
+    expect(screen.queryByText('Coming in a future release')).not.toBeInTheDocument();
   });
 
   it('Senate member: Class 2 seat and the header facts, no map tab', () => {
@@ -332,12 +329,11 @@ describe('member tabs', () => {
       'Contact',
       'Stock trades',
       'Annual disclosure',
-      'Public statements' + 'Soon',
       'Constituency',
     ]);
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tabpanel')).toHaveAttribute('id', 'panel-activity');
-    expect(screen.getAllByRole('tabpanel', { hidden: true })).toHaveLength(7);
+    expect(screen.getAllByRole('tabpanel', { hidden: true })).toHaveLength(6);
   });
 
   it('Congress activity holds the votes, committees and record, and no current-term card', () => {
@@ -409,12 +405,9 @@ describe('member tabs', () => {
     );
   });
 
-  it('with no contact information the tab is a coming-soon panel, like public statements', () => {
+  it('with no contact information the tab is left out', () => {
     render(dashboard(STEIL, STEIL_FUNDRAISING, NO_CONTACT));
-    const tab = screen.getByRole('tab', { name: /Contact/ });
-    expect(tab).toHaveTextContent('Soon');
-    fireEvent.click(tab);
-    expect(screen.getByRole('tabpanel')).toHaveTextContent('Coming in a future release');
+    expect(screen.queryByRole('tab', { name: /Contact/ })).not.toBeInTheDocument();
     expect(screen.queryByText('Reach the office')).not.toBeInTheDocument();
   });
 
@@ -489,28 +482,19 @@ describe('member tabs', () => {
     expect(screen.queryByRole('region', { name: 'Demographics' })).not.toBeInTheDocument();
   });
 
-  it('with neither map nor demographics the tab is a coming-soon panel', () => {
+  it('with neither map nor demographics the tab is left out', () => {
     render(dashboard(STEIL, STEIL_FUNDRAISING, STEIL_CONTACT, null, NO_CONSTITUENCY));
-    const tab = screen.getByRole('tab', { name: /Constituency/ });
-    expect(tab).toHaveTextContent('Soon');
-    fireEvent.click(tab);
-    expect(screen.getByRole('tabpanel')).toHaveTextContent('Coming in a future release');
-  });
-
-  it('a locked tab says it is not published yet', () => {
-    render(dashboard());
-    fireEvent.click(screen.getByRole('tab', { name: /Public statements/ }));
-    expect(screen.getByRole('tabpanel')).toHaveTextContent('Coming in a future release');
+    expect(screen.queryByRole('tab', { name: /Constituency/ })).not.toBeInTheDocument();
   });
 });
 
 describe('member dashboard: public statements tab', () => {
-  it('stays a coming-soon tab for a member outside the statement sources seed', () => {
+  it('is left out for a member with nowhere to link', () => {
     render(dashboard());
-    expect(screen.getByRole('tab', { name: /Public statements/ })).toHaveTextContent('Soon');
+    expect(screen.queryByRole('tab', { name: /Public statements/ })).not.toBeInTheDocument();
   });
 
-  it('opens on the feed for a member with one, with no Soon marker', () => {
+  it('opens on the feed for a member with one', () => {
     render(dashboard(SANDERS, STEIL_FUNDRAISING, STEIL_CONTACT, buildStatements(SANDERS_STATEMENTS)));
     const tab = screen.getByRole('tab', { name: /Public statements/ });
     expect(tab).not.toHaveTextContent('Soon');
@@ -521,12 +505,16 @@ describe('member dashboard: public statements tab', () => {
     expect(within(panel).getAllByRole('article')).toHaveLength(25);
   });
 
-  it('opens on the press-page link for a member whose office has no feed', () => {
+  it('gives way to a Contact link for a member whose office has no feed', () => {
     render(dashboard(STEIL, STEIL_FUNDRAISING, STEIL_CONTACT, buildStatements(STEIL_STATEMENTS)));
-    fireEvent.click(screen.getByRole('tab', { name: /Public statements/ }));
-    expect(
-      within(screen.getByRole('tabpanel')).getByRole('link', { name: /Press releases on steil\.house\.gov/ }),
-    ).toHaveAttribute('href', 'https://steil.house.gov/media/press-releases');
+    expect(screen.queryByRole('tab', { name: /Public statements/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Contact' }));
+    const reach = within(screen.getByRole('region', { name: 'Reach the office' }));
+    expect(reach.getByText('Press releases')).toBeInTheDocument();
+    expect(reach.getByRole('link', { name: 'steil.house.gov/media/press-releases' })).toHaveAttribute(
+      'href',
+      'https://steil.house.gov/media/press-releases',
+    );
   });
 });
 
