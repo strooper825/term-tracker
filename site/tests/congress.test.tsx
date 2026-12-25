@@ -18,14 +18,15 @@ describe('congress overview: given these mart rows, this text renders', () => {
     expect(screen.getByText('Seated 533 of 535 · 2 vacancies')).toBeInTheDocument();
   });
 
-  it('composition header cites the source and the day it was read, and nothing says manual', () => {
+  it('composition header links to the sources and says the day they were read, and nothing says manual', () => {
     page();
     const card = screen.getByRole('region', { name: 'Chamber composition' });
     expect(within(card).getByText('All 535 seats')).toBeInTheDocument();
-    expect(within(card).getByRole('link', { name: /congress-legislators/ })).toHaveAttribute(
+    expect(within(card).getByRole('link', { name: 'Sources and methodology' })).toHaveAttribute(
       'href',
-      'https://github.com/unitedstates/congress-legislators',
+      '/methodology',
     );
+    expect(document.body).not.toHaveTextContent('congress-legislators');
     expect(card).toHaveTextContent('as of Sep 19, 2026');
     expect(document.body).not.toHaveTextContent(/manual|hand-maintained/);
   });
@@ -252,7 +253,7 @@ describe('congress overview: given these mart rows, this text renders', () => {
     page();
     expect(
       screen.getByText(
-        /Seat counts from congress-legislators · bill and vote figures from the Congress\.gov API and Senate\.gov roll calls, refreshed nightly/,
+        /Bill and vote figures from the Congress\.gov API and Senate\.gov roll calls, refreshed nightly/,
       ),
     ).toBeInTheDocument();
     // the header's Congress menu is the current section; the footer links the overview

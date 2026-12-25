@@ -61,7 +61,6 @@ export interface CongressModel {
   seatedLine: string;
   composition: {
     asOf: string;
-    source: { label: string; href: string };
     chambers: ChamberBar[];
   };
   activity: {
@@ -174,7 +173,6 @@ const plural = (n: number, one: string, many: string) => `${formatNumber(n)} ${n
 export function buildCongressModel(data: CongressOverviewResponse): CongressModel {
   const a = data.activity;
   const { composition } = data;
-  const source = { label: 'congress-legislators', href: composition.chambers[0].source_url };
   const asOf = formatDate(composition.as_of);
   const pb = data.passed_both;
 
@@ -182,7 +180,7 @@ export function buildCongressModel(data: CongressOverviewResponse): CongressMode
     title: `The ${congressLabel(data.congress)}`,
     dateRange: `${formatDate(data.congress_start)} — ${formatDate(data.congress_end)}`,
     seatedLine: `Seated ${formatNumber(composition.seated)} of ${formatNumber(composition.seats)} · ${plural(composition.vacant, 'vacancy', 'vacancies')}`,
-    composition: { asOf, source, chambers: composition.chambers.map(chamberBar) },
+    composition: { asOf, chambers: composition.chambers.map(chamberBar) },
     activity: {
       heading: 'Legislative activity',
       meta: `${congressLabel(data.congress)} to date`,
@@ -213,6 +211,6 @@ export function buildCongressModel(data: CongressOverviewResponse): CongressMode
       meta: `${plural(pb.total, 'measure', 'measures')} · ${formatNumber(pb.enacted)} enacted · ${formatNumber(pb.adopted)} adopted · ${formatNumber(pb.vetoed)} vetoed`,
       rows: pb.items.map(passedRow),
     },
-    footnote: `Seat counts from congress-legislators · bill and vote figures from the Congress.gov API and Senate.gov roll calls, refreshed nightly`,
+    footnote: 'Bill and vote figures from the Congress.gov API and Senate.gov roll calls, refreshed nightly',
   };
 }

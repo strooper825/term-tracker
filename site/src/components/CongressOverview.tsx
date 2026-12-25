@@ -2,6 +2,7 @@
 // src/lib/congress.ts from GET /api/v1/congress/overview. Three parts, in order: chamber
 // composition for all 535 seats, legislative activity, and the bills that passed both chambers.
 // The last two cover every bill loaded, whoever sponsored it.
+import Link from 'next/link';
 import { PARTY_COLOR } from '@/data/eventTypes';
 import type { ChamberBar, CompositionSegment, CongressModel, StatCell } from '@/lib/congress';
 import { PassedBothTable } from './PassedBothTable';
@@ -112,17 +113,9 @@ function CompositionCard({ model }: { model: CongressModel }) {
           </span>
         </div>
         <span className="text-meta text-ink2">
-          Source:{' '}
-          <a
-            href={composition.source.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline decoration-rule underline-offset-2"
-          >
-            {composition.source.label}
-            <span aria-hidden> ↗</span>
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>{' '}
+          <Link href="/methodology" className="underline decoration-rule underline-offset-2">
+            Sources and methodology
+          </Link>{' '}
           · as of {composition.asOf}
         </span>
       </div>
