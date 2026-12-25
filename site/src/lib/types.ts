@@ -432,7 +432,7 @@ export interface AnnualAsset {
   asset_subtype: string | null;
   owner_label: string;
   value_raw: string;
-  value_kind: 'band' | 'none' | 'top_band' | 'exact' | 'not_valued' | 'unascertainable';
+  value_kind: 'band' | 'none' | 'top_band' | 'exact' | 'not_valued' | 'unascertainable' | 'other';
   value_low: number | null;
   value_high: number | null;
   income_type: string | null;
@@ -459,7 +459,7 @@ export interface AnnualIncome {
   payer: string;
   payer_location: string | null;
   amount_raw: string;
-  amount_kind: 'exact' | 'over' | 'not_stated';
+  amount_kind: 'exact' | 'over' | 'not_stated' | 'other';
   amount_low: number | null;
   amount_high: number | null;
   /** House new member reports: "Current year to filing" or "Preceding year". */

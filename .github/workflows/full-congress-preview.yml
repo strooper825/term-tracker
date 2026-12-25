@@ -134,6 +134,12 @@ jobs:
               sql = f"select * from ({r['compiled_code'].strip().rstrip(';')}\n) as x limit {limit}"
               subprocess.run(["psql", os.environ["LOCAL_URL"], "-A", "-c", sql])
           PY
+          for q in \
+            "select source, part, bioguide_id, doc_id, row_index, payload from raw.annual_report_row where (source, doc_id, row_index) in (select source, doc_id, row_index from staging.stg_house_annual_income where amount_kind = 'other') and part = 'C'" \
+            "select source, value_raw, count(*), count(distinct bioguide_id), min(bioguide_id), min(doc_id) from staging.stg_annual_report_assets where value_kind = 'other' group by 1, 2 order by 3 desc limit 60" \
+            "select source, amount_raw, count(*), min(bioguide_id), min(doc_id) from staging.stg_annual_report_liabilities where amount_kind = 'other' group by 1, 2"; do
+            psql "$LOCAL_URL" -A -c "$q" || true
+          done
           echo "=== fundraising detail"
           psql "$LOCAL_URL" -x -c "select bioguide_id, status, raised, other, individual_small, individual_large, individual_total, pac, party, self_funding, transfers from mart.member_fundraising where other < -0.01 or raised < 0 or spent < 0 or cash_on_hand < 0 or debts < 0"
 
