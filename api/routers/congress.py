@@ -1,9 +1,9 @@
 """/api/v1/congress: the Congress overview page (chamber composition, legislative activity, and
 the bills that passed both chambers).
 
-Every figure is a mart column (docs/adr/0012, 0013); this router selects and reshapes rows and
-does no arithmetic. Composition covers all 535 seats and is hand-maintained; every count and
-the passed-both table cover every bill in the database, whoever sponsored it.
+Every figure is a mart column (docs/adr/0013, 0036); this router selects and reshapes rows and
+does no arithmetic. Composition covers all 535 seats, counted from mart.seat; every bill count
+and the passed-both table cover every bill in the database, whoever sponsored it.
 """
 
 from __future__ import annotations

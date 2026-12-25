@@ -43,7 +43,9 @@ class ChamberComposition(BaseModel):
 
 
 class Composition(BaseModel):
-    as_of: dt.date = Field(description="The day the hand-maintained seed was last checked")
+    as_of: dt.date = Field(
+        description="The day the member list the seats are counted from was read"
+    )
     seats: int
     seated: int
     vacant: int

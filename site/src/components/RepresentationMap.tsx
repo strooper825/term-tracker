@@ -374,8 +374,8 @@ export function RepresentationMap({ seats, congress }: { seats: MapSeat[]; congr
           <p className="m-0 text-[14px] text-ink2">
             <span className="hidden md:inline">
               {view === 'senate'
-                ? 'Hover over a state to see its senators, then click it to choose a profile.'
-                : 'Hover over a district to see its representative, then click to open their profile.'}
+                ? 'Hover over a state to see its senators, then click it to choose one.'
+                : 'Hover over a district to see its representative, then click to open their profile or official website.'}
             </span>
             <span className="md:hidden">
               {view === 'senate'

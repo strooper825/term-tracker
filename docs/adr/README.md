@@ -39,6 +39,8 @@ also recorded here once made.
 - [0032. Trades in industries a member's committees oversee](0032-trades-in-industries-a-members-committees-oversee.md)
 - [0033. Stock trades and the annual disclosure as two member tabs](0033-stock-trades-and-annual-disclosure-tabs.md)
 - [0034. Build the site from a mart snapshot, not from Neon](0034-build-the-site-from-a-mart-snapshot.md)
+- [0035. The States section: who controls each state government](0035-states-section.md)
+- [0036. Chamber composition is counted from the seats on the homepage map](0036-count-the-chambers-from-the-map.md)
 
 ## Format
 

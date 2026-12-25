@@ -46,9 +46,8 @@ so the archive should be built from the last nightly that ran before that happen
    - `current_congress` to `120` in `api/config.py` and `dbt/dbt_project.yml` (a test fails if
      they differ). The dates and the FEC cycle follow from the number.
    - `dbt/seeds/tracked_members.csv` and `statement_sources.csv`: the roster from step 2.
-   - `dbt/seeds/composition_seats.csv`, and `composition_as_of` in `dbt_project.yml`: the new
-     party counts. Until this is edited `/congress` shows the old Congress's seats under the
-     new Congress's name.
+   - Nothing for the party counts on `/congress`: they are counted from the member list (ADR
+     0036). A member congress-legislators has not recorded yet shows as a vacancy.
    - `senate_vp_party` in `dbt_project.yml` only if the Vice President changed.
    - `states_as_of` in `dbt_project.yml` back to `null`, so the States section shows today
      again (ADR 0035). Open States records most new legislators within a few weeks of their

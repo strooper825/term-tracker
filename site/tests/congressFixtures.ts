@@ -132,7 +132,7 @@ export const OVERVIEW: CongressOverviewResponse = {
           { party_group: 'independent', label: 'Independent', seats: 1, seat_pct: 0.23, caucus_with: 'republican' },
           { party_group: 'vacant', label: 'Vacant', seats: 2, seat_pct: 0.46, caucus_with: null },
         ],
-        source_url: 'https://clerk.house.gov/Members',
+        source_url: 'https://github.com/unitedstates/congress-legislators',
       },
       {
         chamber: 'senate',
@@ -152,7 +152,7 @@ export const OVERVIEW: CongressOverviewResponse = {
           { party_group: 'democratic', label: 'Democratic', seats: 45, seat_pct: 45, caucus_with: null },
           { party_group: 'independent', label: 'Independent', seats: 2, seat_pct: 2, caucus_with: 'democratic' },
         ],
-        source_url: 'https://www.senate.gov/senators/',
+        source_url: 'https://github.com/unitedstates/congress-legislators',
       },
     ],
   },

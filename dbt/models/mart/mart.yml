@@ -690,8 +690,8 @@ models:
 
   - name: chamber_composition
     description: >
-      Party split of each chamber, one row per chamber and party group with seats (ADR 0012).
-      Hand-maintained seed; seat_pct is what the stacked bar's width is drawn from.
+      Party split of each chamber, one row per chamber, party group and caucus with seats, counted
+      from mart.seat (ADR 0036). seat_pct is what the stacked bar's width is drawn from.
     columns:
       - name: chamber
         tests: [not_null]

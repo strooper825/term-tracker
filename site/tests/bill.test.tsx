@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { BillPage } from '@/components/BillPage';
+import { LONG_SUMMARY_CHARS, SummaryText } from '@/components/SummaryText';
 import {
   buildBillPage,
   buildJourney,
@@ -475,5 +476,23 @@ describe('bill page: given this API row, this text renders', () => {
       '/members/S001213',
     );
     expect(crumbs).toHaveTextContent('H.R. 4735');
+  });
+});
+
+describe('a long summary', () => {
+  it('starts collapsed and opens in full on the button', () => {
+    render(<SummaryText html={`<p>${'word '.repeat(LONG_SUMMARY_CHARS / 5 + 1)}</p><p>The end.</p>`} />);
+    const button = screen.getByRole('button', { name: 'Show full summary' });
+    const region = document.getElementById(button.getAttribute('aria-controls')!)!;
+    expect(region.className).toContain('overflow-hidden');
+    expect(region).toHaveTextContent('The end.'); // the text is in the page, only clipped
+    fireEvent.click(button);
+    expect(region.className).not.toContain('overflow-hidden');
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('a short one has no button, and markup does not count towards its length', () => {
+    render(<SummaryText html={'<p><strong></strong></p>'.repeat(LONG_SUMMARY_CHARS) + '<p>Short.</p>'} />);
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

@@ -10,7 +10,7 @@ or changes a table (docs/PLAN.md, section 11).
 | `raw` | `ingest/` | Source payloads as JSONB plus extracted natural-key columns. One table per source entity. |
 | `staging` | dbt | Typed, renamed views over `raw` (`stg_*`). |
 | `mart` | dbt | Tables the API reads. Every mart table carries `source`, `source_url`, `fetched_at`. |
-| `seed` | dbt seeds | Hand-maintained inputs: `fips`, `tracked_members`, `key_dates`, `election_dates`, `composition_seats`. |
+| `seed` | dbt seeds | Hand-maintained inputs: `fips`, `tracked_members`, `key_dates`, `election_dates`. |
 | `meta` | `ingest/` and Alembic | Operational metadata about the pipeline itself. |
 
 Alembic's own `alembic_version` table lives in `public`.
@@ -373,7 +373,6 @@ every state and district. The Data API needs `CENSUS_API_KEY`.
 | `seed.ptr_owner_codes` | `code` | Owner codes: `SELF` (a blank owner cell), `SP` spouse, `DC` dependent child, `JT` joint. |
 | `seed.ptr_asset_types` | `code` | All 48 asset-type codes the Clerk lists (https://fd.house.gov/reference/asset-type-codes.aspx, copied 2026-09-20), whether or not a tracked member used one. A code that is not here keeps its row and is flagged (`has_unmapped_code`). |
 | `seed.efd_asset_types` | `code` | Asset types as the Senate's eFD prints them (`Stock`, `Corporate Bond`, `Municipal Security`, the three seen on 2026-11-16), with the label the site shows (ADR 0026). A value not here keeps its row and is flagged (`has_unmapped_code`), and the ingest log lists every value seen. |
-| `seed.composition_seats` | `chamber`, `party_group` | Hand-maintained party split of the 435 House and 100 Senate seats (ADR 0012): `chamber` (`house`/`senate`), `party_group` (`republican`, `democratic`, `independent`, `vacant`), `seats`, `caucus_with` (independents only). Typed from the Clerk of the House and Senate.gov; provenance is the dbt vars `composition_as_of`, `composition_house_source_url`, `composition_senate_source_url`. The warning test `assert_composition_matches_legislators` compares it with `raw.legislator`. Seeded 2026-09-19: House 218 R, 214 D, 1 I (caucus R), 2 vacant; Senate 53 R, 45 D, 2 I (caucus D). |
 
 ## Staging views (`staging` schema, dbt)
 
@@ -1205,21 +1204,22 @@ vote of a Congress is loaded. `GET /api/v1/meta/sessions` returns it.
 Weekly buckets (`week_start`, Monday) per member and `event_type`, built from `member_feed`:
 `events`, `first_event_date`, `last_event_date`.
 
-## Congress overview (`/congress`, ADR 0012 and 0013)
+## Congress overview (`/congress`, ADR 0012, 0013 and 0036)
 
 `GET /api/v1/congress/overview` returns all of it; the page renders these columns and computes
-nothing. Two scopes, in page order: **composition** covers all 535 seats and is
-hand-maintained; **legislative activity** and **passed both chambers** cover every bill in
+nothing. Two scopes, in page order: **composition** covers all 535 seats,
+counted from `mart.seat`; **legislative activity** and **passed both chambers** cover every bill in
 `mart.bill` whoever sponsored it (the tracked members' bills plus any bill a loaded roll call
 names, so not every bill in Congress). Nothing on the page counts only the tracked members.
 
 ### `mart.chamber_composition`
 
-One row per chamber and party group that holds seats (a group with none, such as Senate vacancies,
+One row per chamber, party group and caucus that holds seats (a group with none, such as Senate vacancies,
 has no row). Columns `chamber`, `party_group`, `party_label`, `seats`, `chamber_seats`,
 `seat_pct` (share of the chamber, what the stacked bar's width is), `caucus_with`, `sort_order`,
-`as_of`, and `source`/`source_url`/`fetched_at` (the Clerk of the House or Senate.gov page, and
-the seed's as-of date). Source: `seed.composition_seats`.
+`as_of` (the day the member list was read), and `source`/`source_url`/`fetched_at`
+(congress-legislators). Source: `mart.seat` without the six non-voting seats; `vacant` is 435 or 100
+less the seats held (ADR 0036).
 
 ### `mart.chamber_majority`
 
@@ -1231,8 +1231,7 @@ party letter from the dbt var `senate_vp_party`, `R` on 2026-09-19), `majority_p
 `republican_caucus` and `democratic_caucus` (independents counted with the party they caucus with,
 as in ADR 0005), `majority_party`, `majority_letter` (`R`, `D`, null on a tie) and
 `majority_margin`. The page states control in words ("Republicans control the House") from
-`majority_party` and the two caucus counts, and draws the majority line at `majority_pct`. Seeded
-2026-09-19: House 219 to 214 (218 R + 1 I), Senate 53 to 47 (45 D + 2 I).
+`majority_party` and the two caucus counts, and draws the majority line at `majority_pct`.
 
 ### `mart.congress_bill_outcome`
 
