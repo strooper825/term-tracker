@@ -12,6 +12,7 @@ export function MemberHeader({ member }: { member: MemberHeaderModel }) {
         bioguideId={member.bioguideId}
         name={member.name}
         className="w-16 h-16 rounded-full"
+        eager
       />
       <div className="flex flex-col gap-[7px] min-w-0">
         <div className="flex items-center gap-2.5 flex-wrap">

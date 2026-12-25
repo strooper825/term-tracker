@@ -2,8 +2,8 @@
 
 // A member's official photo, with a fallback for the rare case where Congress.gov's own image
 // cache 404s for a sitting member (seen for Scott Perry, P000605): the bioguide.congress.gov
-// photo endpoint is tried next, and only then the member's initials, as on the state
-// pages.
+// photo endpoint is tried next. The member's initials sit behind the photo, as on the state pages:
+// they show while it loads, and stay when neither address has one.
 //
 // The page is static HTML (output: export), so the browser starts loading the img.src from the
 // server-rendered markup before React hydrates and attaches onError below -- on a slow or
@@ -18,12 +18,15 @@ export function MemberPhoto({
   bioguideId,
   name,
   className,
+  eager = false,
 }: {
   photoUrl: string | null;
   bioguideId: string;
-  /** For the initials shown when neither photo loads. */
+  /** For the initials shown until a photo loads. */
   name: string;
   className: string;
+  /** Load with the page rather than on scroll: for the one photo at the top of a member's page. */
+  eager?: boolean;
 }) {
   const fallbackUrl = `https://bioguide.congress.gov/photo/${bioguideId}.jpg`;
   const [src, setSrc] = useState(photoUrl ?? fallbackUrl);
@@ -44,28 +47,25 @@ export function MemberPhoto({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
 
-  if (failed) {
-    return (
-      <div
-        aria-hidden
-        className={`bg-[#DEDCD6] border border-rule flex-none flex items-center justify-center text-meta font-semibold text-ink2 ${className}`}
-      >
-        {memberInitials(name)}
-      </div>
-    );
-  }
-
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      ref={imgRef}
-      src={src}
-      alt=""
-      loading="lazy"
-      decoding="async"
-      referrerPolicy="no-referrer"
-      className={`object-cover bg-[#DEDCD6] border border-rule flex-none ${className}`}
-      onError={advance}
-    />
+    <span
+      aria-hidden
+      className={`relative overflow-hidden bg-[#DEDCD6] border border-rule flex-none flex items-center justify-center text-meta font-semibold text-ink2 ${className}`}
+    >
+      {memberInitials(name)}
+      {!failed && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          ref={imgRef}
+          src={src}
+          alt=""
+          loading={eager ? 'eager' : 'lazy'}
+          decoding="async"
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 w-full h-full object-cover"
+          onError={advance}
+        />
+      )}
+    </span>
   );
 }

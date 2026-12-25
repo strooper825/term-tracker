@@ -200,7 +200,8 @@ export function BillBrowser() {
           </div>
         </aside>
 
-        <section aria-label="Results" className="flex-[999_1_560px] min-w-0 flex flex-col gap-3.5">
+        {/* A screen's height is held while the list loads, so the footer starts below it and does not jump. */}
+        <section aria-label="Results" className={`flex-[999_1_560px] min-w-0 flex flex-col gap-3.5 ${!bills && !failed ? 'min-h-screen' : ''}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="m-0 text-base text-ink" role="status">
               {failed ? (
