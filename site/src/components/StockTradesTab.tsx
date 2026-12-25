@@ -18,6 +18,9 @@ const PAGE = 25;
 /* ADR 0032: what the overlap notes rest on, published whole. */
 const OVERLAP_METHODS = '/methodology/committee-industries';
 
+const BOTH_OFFICES_FOOTER =
+  'From the Senate’s eFD and, for the time in the House, the House Clerk’s periodic transaction reports, refreshed nightly. Each trade links to its report; the reports are the record.';
+
 const OFFICE = {
   house: {
     name: 'the House Clerk',
@@ -41,7 +44,9 @@ function Footer({ model }: { model: StockTradesModel }) {
   const office = OFFICE[model.chamber];
   return (
     <div className="flex items-center justify-between gap-3 flex-wrap">
-      <p className="text-meta text-ink2 m-0 max-w-[68ch]">{model.status === 'filed' ? office.footer : office.none}</p>
+      <p className="text-meta text-ink2 m-0 max-w-[68ch]">
+        {model.status !== 'filed' ? office.none : model.filedInHouse ? BOTH_OFFICES_FOOTER : office.footer}
+      </p>
       <SourceLink href={model.lookupUrl} title={office.search} />
     </div>
   );

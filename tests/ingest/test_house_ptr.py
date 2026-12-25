@@ -17,7 +17,7 @@ from ingest.house_ptr import (
     parse_ptr,
     validate_rows,
 )
-from ingest.sources.house_ptr import TrackedHouseMember, match_filings, years_of
+from ingest.sources.house_ptr import TrackedHouseMember, house_seats, match_filings, years_of
 from tests.fixtures.house_ptr import (
     ELECTRONIC,
     ELECTRONIC_PARTIAL,
@@ -120,6 +120,75 @@ def test_a_same_name_in_another_district_is_a_near_miss_not_a_match() -> None:
         _rows(index_row("Khanna", "Rohit", "P", "CA16", 2026, "2/6/2026", "8221322")), MEMBERS
     )
     assert matched == [] and [r.doc_id for r in near] == ["8221322"]
+
+
+START = date(2025, 1, 3)
+
+
+def _term(kind: str, state: str, district: int | None, start: str, end: str) -> dict:
+    return {"type": kind, "state": state, "district": district, "start": start, "end": end}
+
+
+def _georgia() -> list[TrackedHouseMember]:
+    """Lucy McBath and Rich McCormick, who swapped GA-6 and GA-7 at the 2025 map."""
+    return [
+        *house_seats(
+            "M001208",
+            {"first": "Lucy", "last": "McBath", "official_full": "Lucy McBath"},
+            [
+                _term("rep", "GA", 6, "2021-01-03", "2023-01-03"),
+                _term("rep", "GA", 7, "2023-01-03", "2025-01-03"),
+                _term("rep", "GA", 6, "2025-01-03", "2027-01-03"),
+            ],
+            START,
+        ),
+        *house_seats(
+            "M001218",
+            {"first": "Rich", "last": "McCormick", "official_full": "Richard McCormick"},
+            [
+                _term("rep", "GA", 6, "2023-01-03", "2025-01-03"),
+                _term("rep", "GA", 7, "2025-01-03", "2027-01-03"),
+            ],
+            START,
+        ),
+    ]
+
+
+def test_a_member_listed_under_the_district_before_a_new_map_is_matched_by_full_name() -> None:
+    matched, near = match_filings(
+        _rows(
+            index_row("McCormick", "Richard Dean Dr", "P", "GA06", 2026, "2/6/2026", "20033610"),
+            index_row("McBath", "Lucia Kay Ms", "P", "GA07", 2026, "2/6/2026", "20035402"),
+            index_row("McBath", "Lucy", "P", "GA06", 2026, "2/6/2026", "20035403"),
+            # The same last name in a former seat is not enough.
+            index_row("McCormick", "Dana", "P", "GA06", 2026, "2/6/2026", "20035404"),
+        ),
+        _georgia(),
+    )
+    assert [(m.row.doc_id, m.bioguide_id) for m in matched] == [
+        ("20033610", "M001218"),
+        ("20035402", "M001208"),
+        ("20035403", "M001208"),
+    ]
+    assert [r.doc_id for r in near] == ["20035404"]
+
+
+def test_a_senator_who_left_the_house_mid_congress_keeps_the_house_reports() -> None:
+    name = {"first": "Kevin", "last": "Hern", "official_full": "Kevin Hern"}
+    terms = [
+        _term("rep", "OK", 1, "2023-01-03", "2025-01-03"),
+        _term("rep", "OK", 1, "2025-01-03", "2026-11-30"),
+        _term("sen", "OK", None, "2026-11-30", "2027-01-03"),
+    ]
+    assert house_seats("H001082", name, terms, START) == []
+    seats = house_seats("H001082", name, terms, START, include_moved=True)
+    matched, _ = match_filings(
+        _rows(index_row("Hern", "Kevin R.", "P", "OK01", 2026, "2/6/2026", "20030001")), seats
+    )
+    assert [m.bioguide_id for m in matched] == ["H001082"]
+    # A House term that ended with the last Congress is not part of this one.
+    earlier = [terms[0], _term("sen", "OK", None, "2025-01-03", "2031-01-03")]
+    assert house_seats("H001082", name, earlier, START, include_moved=True) == []
 
 
 def test_names_compare_without_punctuation_or_accents() -> None:

@@ -140,6 +140,10 @@ jobs:
             "select source, amount_raw, count(*), min(bioguide_id), min(doc_id) from staging.stg_annual_report_liabilities where amount_kind = 'other' group by 1, 2"; do
             psql "$LOCAL_URL" -A -c "$q" || true
           done
+          echo "=== former seats"
+          psql "$LOCAL_URL" -A -c "select f.bioguide_id, f.doc_id, f.year, f.payload->'index'->>'First' as first, f.payload->'index'->>'Last' as last, f.payload->'index'->>'StateDst' as seat, f.status, f.error, f.payload->'pdf'->>'filer_name' as pdf_name, (select count(*) from raw.house_ptr_transaction t where t.doc_id = f.doc_id) as trades from raw.house_ptr_filing f where bioguide_id in ('M001208','M001218','H001082') order by 1, 2"
+          psql "$LOCAL_URL" -A -c "select bioguide_id, doc_id, kind, covers_year, payload->'index'->>'StateDst' as seat from raw.annual_disclosure where bioguide_id in ('M001208','M001218','H001082') order by 1, 2"
+          psql "$LOCAL_URL" -A -c "select bioguide_id, chamber, status, filings, trades from mart.member_stock_trades where bioguide_id in ('M001208','M001218','H001082')"
           echo "=== fundraising detail"
           psql "$LOCAL_URL" -x -c "select bioguide_id, status, raised, other, individual_small, individual_large, individual_total, pac, party, self_funding, transfers from mart.member_fundraising where other < -0.01 or raised < 0 or spent < 0 or cash_on_hand < 0 or debts < 0"
 

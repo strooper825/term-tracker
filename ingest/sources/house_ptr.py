@@ -4,8 +4,11 @@
    its rows carry a name and a state-district but no bioguide id.
 2. A ``P`` row belongs to a tracked member when it is filed for the seat of a tracked member's
    current House term (``raw.legislator``) and the member's normalised last name is the row's
-   last name or a word of its name (:class:`SeatIndex`). A row that shares state and last name
-   but not the district is logged as a near miss, not matched.
+   last name or a word of its name (:class:`SeatIndex`). A row filed for a House seat the member
+   held before counts too when the first name also matches: the Clerk still lists members under
+   the district they had before their state's map changed, and a senator who came from the House
+   mid-Congress filed there first. Any other row that shares state and last name but not the
+   district is logged as a near miss, not matched.
 3. Each such filing's PDF is fetched once. A filing already stored as ``parsed`` or ``scanned``
    is not fetched again unless ``--full-refresh`` is given: a DocID's PDF does not change.
    Filings that ``failed`` are retried every night, so a parser fix reaches them.
@@ -61,11 +64,17 @@ SOURCE = "house_ptr"
 ASSET_CODE_RE = re.compile(r"\[([A-Z0-9]{2})\]$")
 
 
+# The first name the Clerk's index gives a member, where congress-legislators has only another.
+CLERK_FIRST_NAMES = {"M001208": "Lucia"}  # Lucy McBath, listed as "Lucia Kay McBath"
+
+
 class TrackedHouseMember(NamedTuple):
     bioguide_id: str
     last_name: str  # normalised
     state: str
     district: int
+    first_names: frozenset[str] = frozenset()  # normalised; only a former seat needs them
+    former: bool = False  # a seat held before the current one
 
 
 class Match(NamedTuple):
@@ -74,24 +83,75 @@ class Match(NamedTuple):
 
 
 def tracked_house_members(
-    conn: Connection, bioguide_ids: Sequence[str]
+    conn: Connection,
+    bioguide_ids: Sequence[str],
+    congress_start: date | None = None,
+    *,
+    include_moved: bool = False,
 ) -> list[TrackedHouseMember]:
-    """Tracked members whose latest term is in the House, with the seat the index names them by."""
+    """The House seats tracked members hold, and those they held as the Congress began.
+
+    A former seat is one whose term ran to ``congress_start`` or past it: the district before a
+    new map, with none given when ``congress_start`` is None. ``include_moved`` adds the House
+    seat of a senator who left it during the Congress.
+    """
     with conn.cursor() as cur:
         cur.execute(
             """
-            SELECT l.bioguide_id,
-                   l.payload -> 'name' ->> 'last',
-                   l.payload -> 'terms' -> -1 ->> 'state',
-                   (l.payload -> 'terms' -> -1 ->> 'district')::int
+            SELECT l.bioguide_id, l.payload -> 'name', l.payload -> 'terms'
             FROM raw.legislator AS l
             WHERE l.bioguide_id = ANY(%s)
-              AND l.payload -> 'terms' -> -1 ->> 'type' = 'rep'
             ORDER BY l.bioguide_id
             """,
             (list(bioguide_ids),),
         )
-        return [TrackedHouseMember(r[0], normalise_name(r[1]), r[2], r[3]) for r in cur.fetchall()]
+        rows = cur.fetchall()
+    seats: list[TrackedHouseMember] = []
+    for bioguide_id, name, terms in rows:
+        seats.extend(
+            house_seats(bioguide_id, name, terms, congress_start, include_moved=include_moved)
+        )
+    return seats
+
+
+def house_seats(
+    bioguide_id: str,
+    name: dict,
+    terms: Sequence[dict],
+    congress_start: date | None,
+    *,
+    include_moved: bool = False,
+) -> list[TrackedHouseMember]:
+    """One member's current House seat, then any former one (see :func:`tracked_house_members`)."""
+    in_house = terms[-1]["type"] == "rep"
+    if not in_house and not include_moved:
+        return []
+    last = normalise_name(name["last"])
+    given = [name.get("first"), name.get("nickname"), CLERK_FIRST_NAMES.get(bioguide_id)]
+    given.append((name.get("official_full") or "").split(" ")[0])
+    firsts = frozenset(normalise_name(n) for n in given if n) - {""}
+    seats = []
+    if in_house:
+        seats.append(
+            TrackedHouseMember(
+                bioguide_id, last, terms[-1]["state"], int(terms[-1]["district"]), firsts
+            )
+        )
+    if congress_start is None:
+        return seats
+    held = {(m.state, m.district) for m in seats}
+    for term in terms[:-1]:
+        if term["type"] != "rep":
+            continue
+        end = date.fromisoformat(term["end"])
+        # A senator's House term that ended with the last Congress is not part of this one.
+        if end < congress_start or (not in_house and end == congress_start):
+            continue
+        seat = (term["state"], int(term["district"]))
+        if seat not in held:
+            held.add(seat)
+            seats.append(TrackedHouseMember(bioguide_id, last, *seat, firsts, former=True))
+    return seats
 
 
 class SeatIndex:
@@ -102,19 +162,30 @@ class SeatIndex:
     case is a filer listed under another surname: Ashley Hinson files as "Arenholz, Ashley
     Hinson" (seen 2026-11-16), and the last-name rule alone missed every one of her reports.
     Challengers filing for the same seat have other names and are not matched.
+
+    A member's former seat now belongs to someone else, so there the last name has to be the
+    row's last name and the first name has to be in the row too: the Clerk lists Rich McCormick
+    under GA06 and Lucy McBath under GA07, the districts they swapped in 2025 (seen 2026-12-25).
     """
 
     def __init__(self, members: Sequence[TrackedHouseMember]) -> None:
-        self._by_seat = {(m.state, m.district): m for m in members}
+        self._by_seat = {(m.state, m.district): m for m in members if not m.former}
+        self._former: dict[tuple[str, int], list[TrackedHouseMember]] = {}
+        for m in members:
+            if m.former:
+                self._former.setdefault((m.state, m.district), []).append(m)
         self._by_name = {(m.state, m.last_name) for m in members}
 
     def member(self, row: IndexRow) -> TrackedHouseMember | None:
-        member = self._by_seat.get((row.state, row.district))
-        if member is None:
-            return None
+        last = normalise_name(row.last)
         words = {normalise_name(w) for w in f"{row.first} {row.last}".split()}
-        if member.last_name == normalise_name(row.last) or member.last_name in words:
+        member = self._by_seat.get((row.state, row.district))
+        if member and (member.last_name == last or member.last_name in words):
             return member
+        first_words = {normalise_name(w) for w in row.first.split()}
+        for former in self._former.get((row.state, row.district), []):
+            if former.last_name == last and former.first_names & first_words:
+                return former
         return None
 
     def near_miss(self, row: IndexRow) -> bool:
@@ -190,7 +261,9 @@ def load(
     started = time.monotonic()
     with record_run(conn, SOURCE, BASE_URL) as run:
         fetched_at = datetime.now(UTC)
-        members = tracked_house_members(conn, bioguide_ids)
+        members = tracked_house_members(
+            conn, bioguide_ids, date(min(years), 1, 3), include_moved=True
+        )
         index_rows = 0
         matches: list[Match] = []
         near_misses: list[IndexRow] = []

@@ -66,9 +66,9 @@ for p in pages:
         print(f"  {p.relative_to(root)}: {bad[:3]}")
 
 print("## Special cases")
-for who in ("H001082", "N000147", "G000608", "T000488", "J000311", "J000299"):
+for who in ("H001082", "B000944", "M001218", "M001208", "J000299"):
     p = root / "members" / f"{who}.html"
-    found = " | ".join(text(p.read_text())[:150])[:2600] if p.exists() else "MISSING"
+    found = " | ".join(text(p.read_text())[:60])[:700] if p.exists() else "MISSING"
     print(f"--- {who}: {found}")
 
 print("## The 66 members already live: what reads differently")
@@ -113,8 +113,8 @@ SHOTS = (
     ("members", "/members", "1280,1500"),
     ("members-phone", "/members", "500,1100"),
     ("hern", "/members/H001082", "1280,1500"),
-    ("norton", "/members/N000147", "1280,1500"),
-    ("bill", "/bills/119/hr/1", "1280,1800"),
+    ("hern-trades", "/members/H001082#stock-trades", "1280,1500"),
+    ("brown", "/members/B000944", "1280,900"),
 )
 
 

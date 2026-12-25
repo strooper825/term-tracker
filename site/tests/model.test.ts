@@ -68,6 +68,11 @@ describe('header: given a mart row, these labels render', () => {
     ]);
   });
 
+  it('counts the roll calls held since a member joined, as attendance does', () => {
+    const joinedLate = { ...COTTON, votes: { ...COTTON.votes, roll_calls: 999, positions: 12 } };
+    expect(buildHeader(joinedLate).facts[1]).toEqual({ label: 'Roll calls', value: '12', note: 'in the 119th' });
+  });
+
   it('Senate seat Arkansas (Class 2) with a six-year term spanning three Congresses', () => {
     const h = buildHeader(COTTON);
     expect(h.name).toBe('Sen. Tom Cotton');

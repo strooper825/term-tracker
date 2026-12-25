@@ -237,7 +237,9 @@ export function buildHeader(detail: MemberDetail): MemberHeaderModel {
   const chamber = chamberName(detail.seat.chamber);
   const tracked = ordinal(detail.term.tracked_congress);
   const multi = detail.term.congresses.length > 1;
-  const rollCalls = detail.votes.roll_calls ?? 0;
+  // The member's own roll calls, the ones attendance counts: a member who joined mid-Congress was
+  // not there for the chamber's earlier votes.
+  const rollCalls = detail.votes.positions ?? 0;
   const caucus = caucusParty(detail);
   return {
     bioguideId: detail.bioguide_id,
@@ -733,6 +735,8 @@ export interface StockFilingRow {
 export interface StockTradesModel {
   status: StockTradesStatus;
   chamber: 'house' | 'senate';
+  /** A senator who filed some of these reports with the House Clerk before moving chambers. */
+  filedInHouse: boolean;
   /** Senate reports an amendment replaced; they stay in filingRows. */
   filingsReplaced: number;
   lookupUrl: string;
@@ -818,6 +822,7 @@ export function buildStockTrades(r: StockTradesResponse): StockTradesModel {
   return {
     status: r.status,
     chamber: r.chamber,
+    filedInHouse: r.chamber === 'senate' && r.filings.some((f) => f.source === 'house_clerk_ptr'),
     filingsReplaced: r.filings.filter((f) => f.superseded_by !== null).length,
     lookupUrl: r.lookup_url,
     coversFrom: formatDate(r.covers_from),
