@@ -11,7 +11,7 @@ from sqlalchemy import Engine, text
 
 from api.config import Settings
 from ingest.db import connect
-from ingest.dbt_env import dbt_env
+from ingest.dbt_env import dbt_env, mask_lines
 from ingest.freshness import SourceStatus, evaluate, read_sizes, read_statuses, report
 from ingest.run import SOURCES
 
@@ -81,6 +81,15 @@ def test_dbt_env_from_neon_style_url() -> None:
         dbt_env("postgresql+psycopg://term:term@localhost:5433/term_tracker")["PGSSLMODE"]
         == "prefer"
     )
+
+
+def test_the_mask_covers_the_host_user_and_password() -> None:
+    env = dbt_env("postgresql+psycopg://user:pw@ep-x.example/neondb?sslmode=require")
+    assert mask_lines(env) == [
+        "::add-mask::ep-x.example",
+        "::add-mask::user",
+        "::add-mask::pw",
+    ]
 
 
 def test_settings_normalise_plain_postgres_url() -> None:
@@ -202,8 +211,19 @@ def test_deploy_workflow_shape() -> None:
     assert triggers["workflow_call"]["inputs"]["deploy_target"]["default"] == "auto"
 
     job = workflow["jobs"]["deploy"]
-    assert {"DATABASE_URL", "VERCEL_ORG_ID", "VERCEL_PROJECT_ID"} <= set(job["env"])
+    assert {"VERCEL_ORG_ID", "VERCEL_PROJECT_ID"} <= set(job["env"])
     steps = job["steps"]
+    # The credentials belong to the steps that use them, never the job, and none of those steps
+    # installs or runs the site's npm packages with the database in reach (ADR 0037).
+    assert not {"DATABASE_URL", "VERCEL_TOKEN"} & set(job["env"])
+    for step in steps:
+        if "npm" in step.get("run", "") or "vercel/node_modules" in step.get("run", ""):
+            assert "DATABASE_URL" not in step.get("env", {}), step["name"]
+        if "secrets.DATABASE_URL" not in str(step.get("env", {})):
+            assert "python -m ingest." not in step.get("run", ""), step["name"]
+    # The Vercel CLI is installed from a lockfile, not resolved on the day.
+    assert "npx" not in raw
+    assert any(step.get("working-directory") == "tools/vercel" for step in steps)
     order = _step_order(
         steps,
         (
@@ -239,7 +259,7 @@ def test_deploy_workflow_shape() -> None:
     )
     dbt_build = steps[order[2]]
     assert "dbt build" in dbt_build["run"] and "--project-dir dbt" in dbt_build["run"]
-    assert any("ingest.dbt_env" in step.get("run", "") for step in steps)
+    assert dbt_build["run"].startswith("python -m ingest.dbt_env dbt build")
     assert "Ingest" not in " ".join(s.get("name", "") for s in steps)  # rebuild only, no fetch
 
     # A page render only ever sees an HTTP status, so the API's own log has to reach the run.
@@ -283,7 +303,7 @@ def test_deploy_workflow_shape() -> None:
         for s in steps
         if s.get("name", "")
         in (
-            "Export dbt connection settings from DATABASE_URL",
+            "Hide the database address in the log",
             "Migrate",
             "Dump the mart from Neon",
         )
@@ -322,6 +342,14 @@ def test_read_statuses_and_sizes_against_database(migrated_engine: Engine) -> No
     assert by_source["test_never"].last_success_at is None  # running rows do not count
     assert by_source["test_absent"].last_success_at is None
     assert total > 0 and {name for name, _ in schemas} >= {"raw", "meta"}
+
+
+def test_no_workflow_writes_the_database_settings_to_the_job() -> None:
+    """Anything in $GITHUB_ENV prints at the head of every later step, and these logs are public:
+    the database's host and user did until 2026-12-25 (ADR 0037)."""
+    for path in WORKFLOWS.glob("*.yml"):
+        text_ = path.read_text(encoding="utf-8")
+        assert not [ln for ln in text_.splitlines() if "dbt_env" in ln and "GITHUB_ENV" in ln]
 
 
 def test_ci_strips_the_prefetch_payloads_before_the_static_check() -> None:

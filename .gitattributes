@@ -3,3 +3,5 @@
 * text=auto eol=lf
 *.png binary
 *.jpg binary
+# Vendored editor code (ADR 0037): kept byte for byte, collapsed in diffs.
+site/public/admin/sveltia-cms/** -text linguist-vendored

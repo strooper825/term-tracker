@@ -1362,12 +1362,17 @@ const ALLOWED_SUMMARY_TAGS = new Set([
 
 /** CRS summaries arrive as HTML. Only a fixed set of formatting tags survives, and every
  *  attribute is dropped, so nothing from the payload can carry a link, a style, or a handler
- *  into the page. Text inside a dropped tag is kept; script and style bodies are not. */
+ *  into the page. Text inside a dropped tag is kept; script and style bodies are not.
+ *
+ *  The last pass handles every "<" and ">" left: it is part of a tag written here from the
+ *  allowlist, dropped with its tag, or escaped. So removing one tag cannot join the text around
+ *  it into another ("<<a>img onerror=...>"), and a tag with no closing ">" is only text. */
 export function sanitizeSummaryHtml(html: string): string {
   return html
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, '')
-    .replace(/<\/?([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>/g, (match, rawTag: string) => {
+    .replace(/<\/?([a-zA-Z][a-zA-Z0-9]*)\b[^<>]*>|[<>]/g, (match, rawTag?: string) => {
+      if (!rawTag) return match === '<' ? '&lt;' : '&gt;';
       const tag = rawTag.toLowerCase();
       if (!ALLOWED_SUMMARY_TAGS.has(tag)) return '';
       // rebuilt from the tag name alone, so no attribute survives and <BR/> becomes <br>

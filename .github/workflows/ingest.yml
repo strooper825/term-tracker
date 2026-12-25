@@ -100,8 +100,9 @@ jobs:
             echo "::error::DATABASE_URL secret is not set"; exit 1
           fi
 
-      - name: Export dbt connection settings from DATABASE_URL
-        run: python -m ingest.dbt_env >> "$GITHUB_ENV"
+      # This repository's logs are public (ADR 0037).
+      - name: Hide the database address in the log
+        run: python -m ingest.dbt_env --mask
 
       - name: Migrate
         run: |
@@ -113,7 +114,7 @@ jobs:
       # Seeds first: the bills source reads seed.tracked_members, which does not exist on a fresh
       # database until dbt has created it. dbt seed is idempotent (truncate and reload).
       - name: dbt seed
-        run: dbt seed --project-dir dbt --profiles-dir dbt --no-use-colors
+        run: python -m ingest.dbt_env dbt seed --project-dir dbt --profiles-dir dbt --no-use-colors
 
       - name: Ingest (all sources, votes before bills)
         env:
@@ -123,7 +124,7 @@ jobs:
         run: python -m ingest.run --source all ${{ inputs.full_refresh == true && '--full-refresh' || '' }}
 
       - name: dbt build (seeds, models, tests)
-        run: dbt build --project-dir dbt --profiles-dir dbt --no-use-colors
+        run: python -m ingest.dbt_env dbt build --project-dir dbt --profiles-dir dbt --no-use-colors
 
       - name: Freshness check and size report
         id: freshness
@@ -172,6 +173,8 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install .
+      - name: Hide the database address in the log
+        run: python -m ingest.dbt_env --mask
       - name: Take the migrations of the named branch
         if: inputs.restore_schema_from
         run: |
