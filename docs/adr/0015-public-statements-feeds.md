@@ -4,6 +4,8 @@ Date: 2026-09-19
 Status: Accepted. Amended by ADR 0023 (2026-11-13): a tracked member with no seed row no longer
 keeps the "Soon" tab; the tab links to the office's press page as found by a monthly probe, else
 to its official website. The seed remains the only way a member gets a feed.
+Amended 2026-12-25: a member without a feed has no Public statements tab; the link is a row on the
+Contact tab.
 
 ## Context
 

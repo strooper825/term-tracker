@@ -20,13 +20,14 @@ import type {
   TermModel,
   VoteRow,
 } from '@/lib/model';
+import { withPressLink } from '@/lib/model';
 import { ConstituencyTab } from './ConstituencyPanel';
 import { ContactTab } from './ContactCards';
 import { FundraisingCard } from './FundraisingCard';
 import { MemberFacts, MemberHeader, StatStrip, TermProgress } from './MemberHeader';
 import { MemberTabs, type TabSpec } from './MemberTabs';
 import { RollCallVotes } from './RollCallVotes';
-import { CommitteesCard, KeyDatesCard, LockedTabPanel, NextElectionCard } from './SideCards';
+import { CommitteesCard, KeyDatesCard, NextElectionCard } from './SideCards';
 import { Breadcrumb } from './SiteChrome';
 import { PageShell } from './SiteFrame';
 import { StatementsTab } from './StatementsTab';
@@ -48,15 +49,15 @@ export interface DashboardProps {
   record: RecordModel;
   election: ElectionModel | null;
   committees: CommitteeRow[];
-  /** Null when the source has no contact information: the tab is then not yet published. */
+  /** Null when the source has no contact information: the tab is then left out. */
   contact: ContactModel | null;
-  /** Null when the member is not in the statement sources seed: the tab is then not yet published. */
+  /** Null when there is nowhere to send a reader. Only a feed gets the tab; a link goes on Contact. */
   statements: StatementsModel | null;
   /** Always present: a House member's reports, or the reason there are none to show. */
   stockTrades: StockTradesModel;
   /** The annual reports listed above the trades on the same tab (ADR 0027). */
   annualReports: AnnualReportsModel;
-  /** Null when the API has neither a map nor demographics: the tab is then not yet published. */
+  /** Null when the API has neither a map nor demographics: the tab is then left out. */
   constituency: ConstituencyModel | null;
   keyDates: KeyDateRow[];
   fundraising: FundraisingModel;
@@ -113,70 +114,47 @@ function ElectionTab(props: DashboardProps) {
   );
 }
 
+/* A tab with nothing to show is left out, and returns when its data arrives. */
 export function memberTabs(props: DashboardProps): TabSpec[] {
-  return [
+  const { member, statements } = props;
+  const contact = withPressLink(props.contact, statements);
+  const tabs: TabSpec[] = [
     { id: 'activity', label: 'Congress activity', content: <CongressActivityTab {...props} /> },
     { id: 'election', label: 'Election', content: <ElectionTab {...props} /> },
-    props.contact
-      ? { id: 'contact', label: 'Contact', content: <ContactTab contact={props.contact} /> }
-      : {
-          id: 'contact',
-          label: 'Contact',
-          locked: true,
-          content: (
-            <LockedTabPanel
-              title="Contact"
-              desc="Office phone, address and contact form for this member."
-            />
-          ),
-        },
-    // ADR 0033: two tabs, not one with sub-tabs. The trades keep the old id, so #stock-trades links
-    // (from when the one tab held both) still land on the trades.
+  ];
+  if (contact) {
+    tabs.push({ id: 'contact', label: 'Contact', content: <ContactTab contact={contact} /> });
+  }
+  // ADR 0033: two tabs, not one with sub-tabs. The trades keep the old id, so #stock-trades links
+  // (from when the one tab held both) still land on the trades.
+  tabs.push(
     {
       id: 'stock-trades',
       label: 'Stock trades',
-      content: <StockTradesTab model={props.stockTrades} name={props.member.name} />,
+      content: <StockTradesTab model={props.stockTrades} name={member.name} />,
     },
     {
       id: 'annual-disclosure',
       label: 'Annual disclosure',
-      content: <AnnualDisclosureTab annual={props.annualReports} name={props.member.name} />,
+      content: <AnnualDisclosureTab annual={props.annualReports} name={member.name} />,
     },
-    props.statements
-      ? {
-          id: 'statements',
-          label: 'Public statements',
-          content: <StatementsTab model={props.statements} name={props.member.name} />,
-        }
-      : {
-          id: 'statements',
-          label: 'Public statements',
-          locked: true,
-          content: (
-            <LockedTabPanel
-              title="Public statements"
-              desc="Press releases from this member's office."
-            />
-          ),
-        },
-    props.constituency
-      ? {
-          id: 'constituency',
-          label: 'Constituency',
-          content: <ConstituencyTab model={props.constituency} />,
-        }
-      : {
-          id: 'constituency',
-          label: 'Constituency',
-          locked: true,
-          content: (
-            <LockedTabPanel
-              title="Constituency"
-              desc="A map of the district or state and who lives there."
-            />
-          ),
-        },
-  ];
+  );
+  // Without a feed there is only a link to the office's press page, which the Contact tab carries.
+  if (statements?.mode === 'feed') {
+    tabs.push({
+      id: 'statements',
+      label: 'Public statements',
+      content: <StatementsTab model={statements} />,
+    });
+  }
+  if (props.constituency) {
+    tabs.push({
+      id: 'constituency',
+      label: 'Constituency',
+      content: <ConstituencyTab model={props.constituency} />,
+    });
+  }
+  return tabs;
 }
 
 export function MemberDashboard(props: DashboardProps) {

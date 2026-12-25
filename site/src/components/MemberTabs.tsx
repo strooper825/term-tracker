@@ -11,8 +11,6 @@ import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 
 export interface TabSpec {
   id: string;
   label: string;
-  /** Not published yet: the tab is still selectable, and says so. */
-  locked?: boolean;
   content: ReactNode;
 }
 
@@ -98,18 +96,13 @@ export function MemberTabs({ tabs }: { tabs: TabSpec[] }) {
               tabIndex={on ? 0 : -1}
               onClick={() => select(t.id)}
               onKeyDown={(e) => onKeyDown(e, i)}
-              className={`flex-none flex items-center gap-2 px-4 py-3.5 text-base whitespace-nowrap border-b-2 ${
+              className={`flex-none flex items-center px-4 py-3.5 text-base whitespace-nowrap border-b-2 ${
                 on
                   ? 'border-navy text-ink font-semibold'
                   : 'border-transparent text-ink2 hover:text-ink hover:border-rule'
               }`}
             >
               {t.label}
-              {t.locked && (
-                <span className="text-micro uppercase text-lockInk bg-lockBg border border-lockRule rounded-chip px-1.5 py-0.5">
-                  Soon
-                </span>
-              )}
             </button>
           );
         })}

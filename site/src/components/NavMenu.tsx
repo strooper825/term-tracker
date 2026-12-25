@@ -7,8 +7,6 @@ import { useEffect, useRef, useState } from 'react';
 export interface NavLink {
   label: string;
   href: string;
-  /** Marks a page that is only a placeholder so far. */
-  soon?: boolean;
 }
 
 export function NavMenu({
@@ -79,14 +77,9 @@ export function NavMenu({
             <li key={l.href}>
               <a
                 href={l.href}
-                className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-ctl text-[15px] text-ink hover:bg-canvas"
+                className="flex items-center px-3 py-2.5 rounded-ctl text-[15px] text-ink hover:bg-canvas"
               >
                 {l.label}
-                {l.soon && (
-                  <span className="text-micro font-semibold uppercase tracking-[0.06em] px-1.5 py-0.5 rounded-chip bg-lockBg text-ink2">
-                    Soon
-                  </span>
-                )}
               </a>
             </li>
           ))}

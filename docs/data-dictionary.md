@@ -574,7 +574,7 @@ that `mart.member` leaves in `raw.legislator.payload`). Key `bioguide_id`. Colum
 address), `rss_url`, plus `source`, `source_url`, `fetched_at`. Every column but the key is null when
 the source has no value: on 2026-09-19 all 20 members have website, phone, office and address; 8 have
 a contact form, 1 a fax and 11 an RSS feed. `GET /members/{id}/contact` returns it; the site's Contact tab shows
-what is present, and shows "coming soon" when none of the contact columns has a value. The data is
+what is present, and is left out when none of the contact columns has a value. The data is
 the member's official office information as congress-legislators records it and can lag a change of
 office; it is not verified against the member's own site. `rss_url` here is congress-legislators'
 value and is not used for statements: it was stale or wrong for most tracked members when checked
@@ -595,7 +595,8 @@ probe), `source` (`press_feed`, `press_page` or `official_website`) and `source_
 reader can open to check the tab against).
 `GET /members/{id}/statements` returns `mode` `feed`, `link`, or `none` (nowhere to link), the
 statements newest first when `feed`, and `total`. A feed member with nothing loaded yet is shown as
-a link by the site. The warning test `assert_statement_feeds_fresh` names any `feed` member whose
+a link by the site. The site shows the tab only for `feed`; a `link` member's page is a row on the
+Contact tab. The warning test `assert_statement_feeds_fresh` names any `feed` member whose
 newest statement is over 45 days old or that has none, which is how a feed that has gone stale or
 empty shows up.
 

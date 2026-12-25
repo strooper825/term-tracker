@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { excerpt, StatementsTab } from '@/components/StatementsTab';
-import { buildStatements } from '@/lib/model';
-import { SANDERS_STATEMENTS, STEIL_STATEMENTS } from './fixtures';
+import { buildContact, buildStatements, withPressLink } from '@/lib/model';
+import { SANDERS_STATEMENTS, STEIL_CONTACT, STEIL_STATEMENTS } from './fixtures';
 
 const SEARCH = { name: 'Search public statements' };
 
 function feedTab() {
-  render(<StatementsTab model={buildStatements(SANDERS_STATEMENTS)!} name="Sen. Bernie Sanders" />);
+  render(<StatementsTab model={buildStatements(SANDERS_STATEMENTS)!} />);
 }
 
 const cards = () => screen.queryAllByRole('article');
@@ -107,26 +107,35 @@ describe('public statements: a member with a feed', () => {
 });
 
 describe('public statements: a member whose office has no feed', () => {
-  it('links the press page and offers no search', () => {
-    render(<StatementsTab model={buildStatements(STEIL_STATEMENTS)!} name="Rep. Bryan Steil" />);
-    const link = screen.getByRole('link', { name: /Press releases on steil\.house\.gov/ });
-    expect(link).toHaveAttribute('href', 'https://steil.house.gov/media/press-releases');
-    expect(link).toHaveAttribute('target', '_blank');
-    expect(screen.getByText(/does not reproduce Rep\. Bryan Steil.s press releases/)).toBeInTheDocument();
-    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
-    expect(cards()).toHaveLength(0);
+  const contact = buildContact(STEIL_CONTACT)!;
+  const labels = (c: ReturnType<typeof withPressLink>) => c!.reach.map((r) => r.label);
+
+  it('puts the press page on the Contact rows, after the website', () => {
+    const merged = withPressLink(contact, buildStatements(STEIL_STATEMENTS))!;
+    expect(labels(merged).slice(0, 2)).toEqual(['Website', 'Press releases']);
+    expect(merged.reach).toHaveLength(contact.reach.length + 1);
+    expect(merged.reach[1]).toEqual({
+      label: 'Press releases',
+      value: 'steil.house.gov/media/press-releases',
+      href: 'https://steil.house.gov/media/press-releases',
+    });
+    expect(merged.visit).toEqual(contact.visit);
   });
 
-  it('calls the link the official website when no press page was found', () => {
-    const model = buildStatements({
+  it('adds nothing when the link is only the website Contact already lists', () => {
+    const website = buildStatements({
       ...STEIL_STATEMENTS,
       link_kind: 'official_website',
       press_url: 'https://steil.house.gov',
-    })!;
-    render(<StatementsTab model={model} name="Rep. Bryan Steil" />);
-    const link = screen.getByRole('link', { name: /Official website: steil\.house\.gov/ });
-    expect(link).toHaveAttribute('href', 'https://steil.house.gov');
-    expect(screen.queryByRole('link', { name: /Press releases on/ })).not.toBeInTheDocument();
+    });
+    expect(withPressLink(contact, website)).toBe(contact);
+    expect(labels(withPressLink(null, website))).toEqual(['Website']);
+  });
+
+  it('adds nothing for a member with a feed or with nowhere to link', () => {
+    expect(withPressLink(contact, buildStatements(SANDERS_STATEMENTS))).toBe(contact);
+    expect(withPressLink(contact, null)).toBe(contact);
+    expect(withPressLink(null, null)).toBeNull();
   });
 });
 

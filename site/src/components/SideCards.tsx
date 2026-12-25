@@ -1,7 +1,6 @@
 'use client';
 
 // CommitteesCard, KeyDatesCard, NextElectionCard: ported from design/src/components.
-// LockedTabPanel is the placeholder body of a tab whose data is not published yet.
 import { useState } from 'react';
 import type { CommitteeRow, ElectionModel, KeyDateRow } from '@/lib/model';
 
@@ -113,30 +112,6 @@ export function NextElectionCard({ election }: { election: ElectionModel | null 
       ) : (
         <div className="text-body text-ink2">Not yet available</div>
       )}
-    </section>
-  );
-}
-
-const LockGlyph = () => (
-  <span className="inline-block w-[9px] h-[9px] border-[1.5px] border-lockInk rounded-[1px] flex-none" />
-);
-
-/* A tab whose data is not published yet. Sized like a real panel so the tab does not jump when
-   it goes live. */
-export function LockedTabPanel({ title, desc }: { title: string; desc: string }) {
-  return (
-    <section
-      aria-label={`${title} (not yet published)`}
-      className="border border-dashed border-lockRule rounded-card bg-lockBg p-6 min-h-[260px] flex flex-col justify-between gap-6"
-    >
-      <div className="flex flex-col gap-2 max-w-[60ch]">
-        <div className="flex items-center gap-2">
-          <LockGlyph />
-          <h2 className="text-heading font-semibold text-ink2 m-0">{title}</h2>
-        </div>
-        <p className="text-body text-ink2 m-0">{desc}</p>
-      </div>
-      <div className="text-label uppercase text-ink2">Coming in a future release</div>
     </section>
   );
 }

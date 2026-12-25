@@ -12,7 +12,6 @@ const SHAPES = {
 };
 
 const OFFICES = [
-  { label: 'House', href: '/elections/house', soon: true },
   { label: 'Senate', href: '/elections/2026/senate', active: true },
   { label: 'Governor', href: '/elections/2026/governor' },
 ];
