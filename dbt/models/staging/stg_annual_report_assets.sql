@@ -5,7 +5,8 @@
 -- `row_label` is eFD's numbering: "1" is a line, "1.1" a holding inside line 1 (an account, a
 -- retirement plan); `parent_label` is "1" for "1.1". Owners are written as the House codes for
 -- the same categories, as the PTR staging does. The value is a band ($15,001 - $50,000), `none`
--- ("None (or less than $1,001)": 0 to 1,000), a top band with no upper end ("Over $50,000,000"),
+-- ("None (or less than $1,001)": 0 to 1,000), a top band with no upper end ("Over $50,000,000", or
+-- "Over $1,000,000 and held independently by spouse or dependent child"),
 -- `not_valued` ("--", an account whose holdings carry the values) or `unascertainable`; anything
 -- else is `other` and kept as printed.
 with rows as (
@@ -26,7 +27,7 @@ typed as (
         c -> 4 ->> 'text' as value_raw,
         regexp_match(c -> 4 ->> 'text', '^\$([0-9,]+) - \$([0-9,]+)$') as value_band,
         regexp_match(c -> 4 ->> 'text', '^None \(or less than \$([0-9,]+)\)$') as value_none,
-        regexp_match(c -> 4 ->> 'text', '^(?:Spouse/DC )?Over \$([0-9,]+)$') as value_over
+        regexp_match(c -> 4 ->> 'text', '^(?:Spouse/DC )?Over \$([0-9,]+)(?: and held independently by spouse or dependent child)?$') as value_over
     from rows
 )
 
