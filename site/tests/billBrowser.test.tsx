@@ -81,4 +81,16 @@ describe('BillBrowser', () => {
     expect(screen.getByRole('button', { name: 'Republican' })).toHaveAttribute('aria-pressed', 'true');
     expect(window.location.search).toBe('?moved=all&party=republican&sort=latest');
   });
+
+  it('holds room for the list only while it loads', async () => {
+    let answer = (_: unknown) => {};
+    fetchMock.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    window.history.replaceState(null, '', '/bills');
+    render(<BillBrowser />);
+    const results = screen.getByRole('region', { name: 'Results' });
+    expect(results).toHaveClass('min-h-screen');
+    await act(async () => answer({ ok: true, json: () => Promise.resolve({ congress: 119, total: 4, topics: [], rows: RECENT }) }));
+    expect(screen.getByRole('status')).toHaveTextContent('3 bills');
+    expect(results).not.toHaveClass('min-h-screen');
+  });
 });

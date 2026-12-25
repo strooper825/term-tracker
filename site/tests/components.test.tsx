@@ -622,14 +622,22 @@ describe('members index: long lists', () => {
     expect(cards()).toHaveLength(1);
   });
 
-  it('shows initials when neither photo loads', () => {
+  it('shows initials behind the photo, and alone when neither photo loads', () => {
     render(<MembersIndex members={[{ ...base, name: 'Rep. Donald S. Beyer, Jr.' }]} congressLabel="119th Congress" />);
     const photo = () => document.querySelector('a img') as HTMLImageElement;
     expect(photo()).toHaveAttribute('loading', 'lazy');
+    expect(screen.getByText('DB')).toBeInTheDocument();
     fireEvent.error(photo());
     fireEvent.error(photo());
     expect(photo()).toBeNull();
     expect(screen.getByText('DB')).toBeInTheDocument();
+  });
+});
+
+describe('member header photo', () => {
+  it('loads with the page, not on scroll', () => {
+    render(dashboard());
+    expect(document.querySelector('img')).toHaveAttribute('loading', 'eager');
   });
 });
 
