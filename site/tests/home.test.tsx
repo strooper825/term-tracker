@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RepresentationMap, type NationalMap } from '@/components/RepresentationMap';
 import { PageShell, SiteHeader } from '@/components/SiteFrame';
 import { SiteSearch } from '@/components/SiteSearch';
+import * as content from '@/lib/content';
 import { toMapSeat } from '@/lib/seats';
 import type { SeatHolder } from '@/lib/types';
 
@@ -114,8 +115,8 @@ describe('the homepage map', () => {
 
 describe('the site header and footer', () => {
   it('marks the current section and offers Support, with bills under Congress and no search icon', () => {
-    render(<SiteHeader active="Articles" />);
-    expect(screen.getByRole('link', { name: 'Articles' })).toHaveAttribute('aria-current', 'page');
+    render(<SiteHeader active="Home" />);
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Support' })).toHaveAttribute('href', '/support');
     expect(screen.queryByRole('link', { name: /Search/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Congress' }));
@@ -147,6 +148,23 @@ describe('the site header and footer', () => {
       expect(link).toHaveAttribute('href', href);
       expect(link.textContent?.includes('Soon')).toBe(soon);
     }
+  });
+
+  it('links to Articles, in the header and the footer, only once there is one', () => {
+    const spy = vi.spyOn(content, 'loadArticles').mockReturnValue([]);
+    const shell = () => render(<PageShell active="Articles">page</PageShell>);
+    const { unmount } = shell();
+    expect(screen.queryByRole('link', { name: 'Articles' })).toBeNull();
+    unmount();
+
+    spy.mockReturnValue([
+      { slug: 'one', title: 'One', date: '2026-12-01', author: '', category: '', summary: '', image: null, html: '' },
+    ]);
+    shell();
+    const [header, footer] = screen.getAllByRole('link', { name: 'Articles' });
+    expect(header).toHaveAttribute('aria-current', 'page');
+    expect(footer).toHaveAttribute('href', '/articles');
+    spy.mockRestore();
   });
 
   it('the footer carries the mission and the quick links, and no GitHub link', () => {

@@ -9,7 +9,7 @@ Everything on the site comes from public records, is refreshed every night, and 
 
 ## What is covered
 
-Today the site has full term dashboards for a set of members of the House and Senate, an overview of the current Congress, and a page for every bill those members have sponsored or acted on. The map on the homepage covers every seat in Congress. Coverage of every member, and an elections section, are on the way.
+Today the site has full term dashboards for a set of members of the House and Senate, an overview of the current Congress, and a page for every bill those members have sponsored or acted on. The map on the homepage covers every seat in Congress, and the elections section has what-if maps for President, Senate and Governor. Coverage of every member is on the way.
 
 ## Nonpartisan and independent
 

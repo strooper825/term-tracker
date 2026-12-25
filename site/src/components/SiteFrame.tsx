@@ -2,7 +2,7 @@
 // site/content/site.json from disk at build time, so no client component may import this file.
 import type { ReactNode } from 'react';
 import { ARCHIVE_BANNER, ARCHIVE_LINKS } from '@/lib/archive';
-import { loadSite } from '@/lib/content';
+import { loadArticles, loadSite } from '@/lib/content';
 import { ELECTION_LINKS } from '@/lib/sections';
 import { Logo } from './Logo';
 import { NavMenu } from './NavMenu';
@@ -31,6 +31,9 @@ function HeartIcon() {
     </svg>
   );
 }
+
+/* Articles is linked only once there is one to read; /articles itself stays reachable. */
+const hasArticles = () => loadArticles().length > 0;
 
 /** The permanent header: Support, the wordmark and search on the first row, the sections on
  *  the second. It stays at the top of the window while the page scrolls. */
@@ -71,7 +74,7 @@ export function SiteHeader({ active }: { active: NavKey }) {
           <NavMenu label="Congress" links={CONGRESS_LINKS} active={active === 'Congress'} />
           <NavMenu label="Elections" links={ELECTION_LINKS} active={active === 'Elections'} />
           {tab('States', '/states')}
-          {tab('Articles', '/articles')}
+          {hasArticles() && tab('Articles', '/articles')}
           <NavMenu label="About" links={ABOUT_LINKS} active={active === 'About'} alignRight />
         </nav>
       </header>
@@ -87,7 +90,7 @@ export function SiteFooter({ lastUpdated }: { lastUpdated: string | null }) {
     { label: 'Members', href: '/members' },
     { label: 'Elections', href: ELECTION_LINKS[0].href },
     { label: 'States', href: '/states' },
-    { label: 'Articles', href: '/articles' },
+    ...(hasArticles() ? [{ label: 'Articles', href: '/articles' }] : []),
   ];
   const quick = [
     { label: 'About', href: '/about' },
