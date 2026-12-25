@@ -68,8 +68,8 @@ export interface MemberHeaderModel {
   seat: string;
   seatShort: string;
   congress: string;
-  /** The four or five facts under the name, each a label over a value (term dates, roll calls,
-   *  age, serving since, term number). */
+  /** The three or four facts under the name, each a label over a value (term dates, age,
+   *  serving since, term number). */
   facts: HeaderFact[];
   /** Current party or chamber leadership title from congress-legislators, if any. */
   leadershipTitle: string | null;
@@ -237,9 +237,6 @@ export function buildHeader(detail: MemberDetail): MemberHeaderModel {
   const chamber = chamberName(detail.seat.chamber);
   const tracked = ordinal(detail.term.tracked_congress);
   const multi = detail.term.congresses.length > 1;
-  // The member's own roll calls, the ones attendance counts: a member who joined mid-Congress was
-  // not there for the chamber's earlier votes.
-  const rollCalls = detail.votes.positions ?? 0;
   const caucus = caucusParty(detail);
   return {
     bioguideId: detail.bioguide_id,
@@ -256,11 +253,6 @@ export function buildHeader(detail: MemberDetail): MemberHeaderModel {
       {
         label: 'Current term',
         value: `${formatDate(detail.term.start_date)} – ${formatDate(detail.term.end_date)}`,
-      },
-      {
-        label: 'Roll calls',
-        value: formatNumber(rollCalls),
-        note: multi ? `in the ${tracked}` : 'to date',
       },
       ...serviceFacts(detail),
     ],
