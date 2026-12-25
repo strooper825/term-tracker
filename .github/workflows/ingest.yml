@@ -2,10 +2,9 @@ name: Nightly ingest
 
 # Runs against the managed Postgres (Neon) named by the DATABASE_URL repository secret:
 # migrate -> dbt seed -> ingest (all sources) -> dbt build -> freshness check and size report,
-# then calls deploy.yml in the same run so the site is rebuilt from the fresh mart. A failure
-# in either job opens an issue labelled nightly-failure (or comments on the open one); a fully
-# successful run closes it. deploy.yml is also dispatchable on its own, so a frontend change
-# can be published without an ingest cycle.
+# then calls deploy.yml in the same run so the site is rebuilt from the fresh mart. alerts.yml
+# reports a failure of either job (ADR 0038). deploy.yml is also dispatchable on its own, so a
+# frontend change can be published without an ingest cycle.
 #
 # A run of any branch other than main ends by putting the database back at main's Alembic head
 # (ingest/schema.py, ADR 0019): a branch migration left behind makes every nightly on main fail
@@ -183,38 +182,16 @@ jobs:
           python -m ingest.schema restore --main-ref FETCH_HEAD
 
   alert:
-    name: nightly-failure issue
-    needs: [ingest, deploy, restore-schema]
+    name: source-unavailable issue
+    needs: ingest
     if: always()
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      INGEST_RESULT: ${{ needs.ingest.result }}
-      DEPLOY_RESULT: ${{ needs.deploy.result }}
-      RESTORE_RESULT: ${{ needs.restore-schema.result }}
       UNAVAILABLE: ${{ needs.ingest.outputs.unavailable }}
     steps:
-      - name: Open or update the failure issue
-        if: contains(needs.*.result, 'failure')
-        run: |
-          gh label create nightly-failure --color B60205 --description "Nightly ingest failed" --force
-          existing=$(gh issue list --label nightly-failure --state open --json number --jq '.[0].number')
-          body="The nightly run failed on $(date -u +%Y-%m-%d) (event: ${{ github.event_name }}; ingest: $INGEST_RESULT, deploy: $DEPLOY_RESULT, schema restore: $RESTORE_RESULT). Run: $RUN_URL"
-          if [ -z "$existing" ]; then
-            gh issue create --title "Nightly ingest failed $(date -u +%Y-%m-%d)" --label nightly-failure --body "$body"
-          else
-            gh issue comment "$existing" --body "$body"
-          fi
-
-      - name: Close the failure issue after a successful run
-        if: needs.ingest.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
-        run: |
-          for n in $(gh issue list --label nightly-failure --state open --json number --jq '.[].number'); do
-            gh issue close "$n" --comment "Recovered: the nightly run succeeded on $(date -u +%Y-%m-%d) (deploy: $DEPLOY_RESULT). Run: $RUN_URL"
-          done
-
       # One issue for as long as any source is refused, opened once and not commented on nightly:
       # the run itself is green, so without this nothing would say the Senate data has stopped.
       - name: Open the source-unavailable issue
@@ -224,6 +201,7 @@ jobs:
           existing=$(gh issue list --label source-unavailable --state open --json number --jq '.[0].number')
           if [ -z "$existing" ]; then
             gh issue create --title "Source unavailable: $UNAVAILABLE" --label source-unavailable \
+              --assignee "$GITHUB_REPOSITORY_OWNER" \
               --body "The upstream of \`$UNAVAILABLE\` refused the nightly reader, so the site is serving the rows from its last successful read (see the freshness table in the run summary). The rest of the run went ahead. This issue closes itself on the first run in which every source answers (ADR 0020). Run: $RUN_URL"
           fi
 

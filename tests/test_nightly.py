@@ -169,15 +169,9 @@ def test_ingest_workflow_shape() -> None:
     assert "restore_schema_from" in migrate["run"]  # the failure says how to recover
 
     alert = workflow["jobs"]["alert"]
-    assert alert["needs"] == ["ingest", "deploy", "restore-schema"] and alert["if"] == "always()"
-    open_step, close_step, unavailable_step, available_step = alert["steps"]
-    # any failed job alerts: a deploy or schema restore failure as much as an ingest failure
-    assert open_step["if"] == "contains(needs.*.result, 'failure')"
-    assert "gh issue" in open_step["run"] and "nightly-failure" in open_step["run"]
-    # a skipped deploy (opted out) or restore (main) still closes the issue
-    assert "needs.ingest.result == 'success'" in close_step["if"]
-    assert "!contains(needs.*.result, 'failure')" in close_step["if"]
-    assert "gh issue close" in close_step["run"]
+    assert alert["needs"] == "ingest" and alert["if"] == "always()"
+    unavailable_step, available_step = alert["steps"]  # failures are alerts.yml's (ADR 0038)
+    assert "--assignee" in unavailable_step["run"]
     # A refused source leaves the run green (ADR 0020), so its own issue is the only signal:
     # opened from the freshness step's output, closed when that output is empty again.
     assert ingest["outputs"] == {"unavailable": "${{ steps.freshness.outputs.unavailable }}"}
