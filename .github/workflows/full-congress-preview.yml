@@ -231,3 +231,8 @@ jobs:
           echo "deployed: $url" | tee -a "$GITHUB_STEP_SUMMARY"
           # 200 means anyone with the link can open it; 401 or a redirect means Vercel asks for a sign-in
           curl -s -o /dev/null -w "anonymous visit: HTTP %{http_code}\n" "$url" | tee -a "$GITHUB_STEP_SUMMARY"
+      # In the log, because the preview itself asks for a Vercel sign-in.
+      - name: Check the built pages
+        run: |
+          which convert > /dev/null || sudo apt-get install -y -qq imagemagick > /dev/null
+          python scripts/check-full-preview.py site/.vercel/output/static https://term-tracker-tau.vercel.app
