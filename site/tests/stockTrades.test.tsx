@@ -289,6 +289,7 @@ describe('stock trades: a senator who came from the House during the Congress', 
   it('names both offices once a report is from the House Clerk', () => {
     tab({ ...EXAMPLE_MIXED, chamber: 'senate' }, 'Sen. Example');
     expect(screen.getByText(/^From the Senate’s eFD and, for the time in the House, the House Clerk’s/)).toBeInTheDocument();
+    expect(screen.getByText(/reports? from the House Clerk and the Senate’s eFD since/)).toBeInTheDocument();
   });
 
   it('names only the Senate’s eFD otherwise', () => {

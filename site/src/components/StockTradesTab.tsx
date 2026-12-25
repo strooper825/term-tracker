@@ -382,7 +382,7 @@ export function StockTradesTab({ model, name }: { model: StockTradesModel; name:
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
         <h2 className="m-0 text-stat font-semibold text-ink">Stock trades</h2>
         <span className="text-body text-ink2 tnum">
-          {model.filings.toLocaleString('en-US')} report{model.filings === 1 ? '' : 's'} from {office.name} since {model.coversFrom} ·{' '}
+          {model.filings.toLocaleString('en-US')} report{model.filings === 1 ? '' : 's'} from {model.filedInHouse ? 'the House Clerk and the Senate’s eFD' : office.name} since {model.coversFrom} ·{' '}
           <a href="#trade-reports" className="text-navy underline underline-offset-2">list</a> ·{' '}
           <a href="#annual-disclosure" className="text-navy underline underline-offset-2">what they own</a>
         </span>
