@@ -34,3 +34,6 @@ site/out/
 site/.vercel/
 site/next-env.d.ts
 site/tsconfig.tsbuildinfo
+
+# Vercel CLI, installed by the deploy
+tools/vercel/node_modules/

@@ -10,7 +10,8 @@
     <!-- The site editor (ADR 0022): Sveltia CMS, which reads and commits site/content in the
          GitHub repository. Sign in with a GitHub personal access token that can write to the
          repository; nothing here runs a server of its own. config.yml beside this file says
-         what can be edited. -->
-    <script src="https://unpkg.com/@sveltia/cms@0.253.2/dist/sveltia-cms.js"></script>
+         what can be edited. The editor's code is version 0.253.2, copied from npm into sveltia-cms/
+         (ADR 0037), so no outside site can change what runs beside the token. -->
+    <script src="/admin/sveltia-cms/sveltia-cms.js"></script>
   </body>
 </html>

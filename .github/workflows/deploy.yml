@@ -79,8 +79,9 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd "pg_isready -U term" --health-interval 2s --health-timeout 5s --health-retries 30
+    # DATABASE_URL and VERCEL_TOKEN are set only on the steps that use them, so the npm packages
+    # the site build installs and runs never see the database (ADR 0037).
     env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       # An archive goes to its own project, so it is uploaded once and never counted again
       # against the live project's deployment storage. An unset archive secret leaves this empty
@@ -126,6 +127,7 @@ jobs:
 
       - name: Check the secrets are set
         env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           for name in DATABASE_URL VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
@@ -188,21 +190,29 @@ jobs:
       # column answers 500: that is how policy_area broke the feed endpoint on 2026-09-13.
       # No ingest happens, so this only re-derives the mart from the raw data already there:
       # about 23 s against Neon. dbt's work stays inside Neon; only the dump leaves it.
-      - name: Export dbt connection settings from DATABASE_URL
+      - name: Hide the database address in the log
         if: steps.snap.outputs.mode == 'refresh'
-        run: python -m ingest.dbt_env >> "$GITHUB_ENV"
+        run: python -m ingest.dbt_env --mask
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
       - name: Migrate
         if: steps.snap.outputs.mode == 'refresh'
         run: alembic upgrade head
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
       - name: dbt build (rebuild the mart from this commit's models)
         if: steps.snap.outputs.mode == 'refresh'
-        run: dbt build --project-dir dbt --profiles-dir dbt --no-use-colors
+        run: python -m ingest.dbt_env dbt build --project-dir dbt --profiles-dir dbt --no-use-colors
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
       - name: Dump the mart from Neon
         if: steps.snap.outputs.mode == 'refresh'
         run: scripts/mart-snapshot.sh dump "$DATABASE_URL" mart-snapshot.dump
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
       - name: Load the mart into the runner's Postgres
         run: scripts/mart-snapshot.sh restore "$LOCAL_DATABASE_URL" mart-snapshot.dump
@@ -212,9 +222,7 @@ jobs:
       - name: Start the API against the runner's Postgres
         env:
           DATABASE_URL: postgresql+psycopg://term:term@127.0.0.1:5432/term_tracker
-          # The refresh path exports Neon's PGSSLMODE=require to the whole job (ingest.dbt_env);
-          # libpq reads it, and the runner's Postgres has no SSL.
-          PGSSLMODE: disable
+          PGSSLMODE: disable # the runner's Postgres has no SSL
         run: |
           nohup uvicorn api.main:app --host 127.0.0.1 --port 8000 > api.log 2>&1 &
           for i in $(seq 1 30); do
@@ -250,6 +258,10 @@ jobs:
       - name: Install site dependencies
         run: npm ci --no-audit --no-fund
         working-directory: site
+      # Locked in tools/vercel, not the newest release on the day: it runs with VERCEL_TOKEN.
+      - name: Install the Vercel CLI
+        run: npm ci --no-audit --no-fund
+        working-directory: tools/vercel
 
       - name: Build the site (Vercel prebuilt output)
         working-directory: site
@@ -258,8 +270,8 @@ jobs:
           TARGET: ${{ steps.target.outputs.target }}
           PROD_FLAG: ${{ steps.target.outputs.prod_flag }}
         run: |
-          npx vercel pull --yes --environment="$TARGET" --token="$VERCEL_TOKEN"
-          npx vercel build $PROD_FLAG --token="$VERCEL_TOKEN"
+          ../tools/vercel/node_modules/.bin/vercel pull --yes --environment="$TARGET" --token="$VERCEL_TOKEN"
+          ../tools/vercel/node_modules/.bin/vercel build $PROD_FLAG --token="$VERCEL_TOKEN"
 
       # The site build only ever sees an HTTP status, so without this a failed page render
       # reports "HTTP 500" and the reason stays in the runner. Print the API's own log.
@@ -328,7 +340,7 @@ jobs:
           TARGET: ${{ steps.target.outputs.target }}
           PROD_FLAG: ${{ steps.target.outputs.prod_flag }}
         run: |
-          url=$(npx vercel deploy --prebuilt --archive=tgz $PROD_FLAG --token="$VERCEL_TOKEN")
+          url=$(../tools/vercel/node_modules/.bin/vercel deploy --prebuilt --archive=tgz $PROD_FLAG --token="$VERCEL_TOKEN")
           echo "deployed: $url"
           echo "## Site" >> "$GITHUB_STEP_SUMMARY"
           echo "Deployed $TARGET from \`${{ github.ref_name }}\`: $url" >> "$GITHUB_STEP_SUMMARY"
@@ -343,6 +355,8 @@ jobs:
       # this does it (ADR 0019).
       - name: Put the database back at main's schema
         if: always() && steps.snap.outputs.mode == 'refresh' && github.ref_name != 'main' && github.workflow == 'Deploy site'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           git fetch --depth=1 origin main
           python -m ingest.schema restore --main-ref FETCH_HEAD

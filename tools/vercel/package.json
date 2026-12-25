@@ -1,0 +1,8 @@
+{
+  "name": "term-tracker-vercel-cli",
+  "private": true,
+  "description": "The Vercel CLI the deploy runs, at a locked version (ADR 0037).",
+  "dependencies": {
+    "vercel": "69.10.0"
+  }
+}

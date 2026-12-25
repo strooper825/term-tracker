@@ -13,7 +13,9 @@ The site is served by Vercel, which keeps standard web server logs (such as the 
 
 When you change a what-if election map, your picks are saved in your own browser so they are still there when you come back. They are not sent to Term or to anyone else, and the Reset button on the map removes them. If you dismiss a notice at the top of the site, that is remembered in your browser the same way.
 
-## Links to other sites
+## Photos and links to other sites
+
+Photos of members and state legislators load from the public sites that host them, which can see your IP address when a photo loads.
 
 Pages link to the public records they cite and to members' official websites. Those sites have their own privacy policies.
 

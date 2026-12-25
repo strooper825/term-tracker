@@ -3,6 +3,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
+// admin/sveltia-cms is left out: it is the vendored editor (ADR 0037), whose code for other Git
+// hosts names their own /api/v1/ paths.
 const outDir = process.argv[2] ?? 'out';
 const apiBase = process.env.API_BASE_URL ?? '';
 const needles = ['/api/v1/'];
@@ -11,6 +13,7 @@ if (apiBase) needles.push(apiBase.replace(/\/$/, ''));
 function walk(dir, files = []) {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
+    if (path === join(outDir, 'admin', 'sveltia-cms')) continue;
     if (statSync(path).isDirectory()) walk(path, files);
     else if (/\.(html|js|txt|json)$/.test(name)) files.push(path);
   }
