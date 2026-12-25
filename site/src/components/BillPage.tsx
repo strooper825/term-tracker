@@ -8,6 +8,7 @@ import { BillActions, BillCosponsors } from './BillLists';
 import { RollCallCard } from './RollCallCard';
 import { Breadcrumb, SourceLink } from './SiteChrome';
 import { PageShell } from './SiteFrame';
+import { SummaryText } from './SummaryText';
 
 export interface BillPageProps {
   bill: BillPageModel;
@@ -90,12 +91,7 @@ function SummaryCard({ bill }: { bill: BillPageModel }) {
           <div className="text-meta text-ink2 tnum">
             As of {bill.summary.asOf} · {bill.summary.stage}
           </div>
-          <div
-            className="text-base text-ink leading-relaxed flex flex-col gap-2.5 [&_p]:m-0 [&_ul]:m-0 [&_ul]:pl-5 [&_ol]:m-0 [&_ol]:pl-5 [&_li]:mb-1 [&_strong]:font-semibold"
-            // Sanitised in src/lib/model.ts: an allowlist of formatting tags, every attribute
-            // dropped. The source is the CRS summary text from Congress.gov.
-            dangerouslySetInnerHTML={{ __html: bill.summary.html }}
-          />
+          <SummaryText html={bill.summary.html} />
           {bill.summary.versions.length > 1 && (
             <div className="border-t border-ruleSoft pt-3 flex flex-col gap-1.5">
               <div className="text-label uppercase text-ink2">
