@@ -1,0 +1,45 @@
+name: Alerts
+
+# Tells the owner when the site stops updating (ADR 0038). Apart from the workflows it watches,
+# so it also sees a run that timed out, could not start, or was a publish on its own.
+#
+#   failed-run  after each nightly, publish or archive on main: a failure opens an issue assigned
+#               to the repository's owner, or comments on the open one; a success closes it.
+#   stale-site  once a day: an issue when the data date on the live site is over 48 hours old.
+#
+# The watched workflows are matched by name; tests/test_alerts.py fails if one is renamed.
+on:
+  workflow_run:
+    workflows: ["Nightly ingest", "Deploy site", "Archive a Congress"]
+    types: [completed]
+  schedule:
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  # A page whose footer carries the data date; not every page does.
+  SITE_URL: ${{ vars.SITE_URL || 'https://term-tracker-tau.vercel.app/congress' }}
+
+jobs:
+  failed-run:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 -m ingest.alerts run --run-id ${{ github.event.workflow_run.id }}
+
+  stale-site:
+    if: github.event_name != 'workflow_run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 -m ingest.alerts stale

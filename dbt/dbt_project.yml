@@ -50,5 +50,7 @@ vars:
   # site shows the legislatures that served alongside the 119th Congress
   # (docs/rollover-runbook.md).
   states_as_of: null
+  # More vacant voting seats than this holds the deploy: the member list is short (ADR 0038).
+  max_vacant_seats: 10
   # Party of the sitting Vice President, who breaks Senate ties (ADR 0014): republican or democratic.
   senate_vp_party: "republican"
