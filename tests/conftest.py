@@ -206,19 +206,37 @@ def built_mart(migrated_engine: Engine) -> None:
 
     # The fixtures are of one Congress and the mart keeps only the tracked one, so the build is
     # told which: the suite must not empty out when dbt_project.yml moves to the next Congress.
-    result = subprocess.run(
-        [
-            dbt,
-            "build",
-            "--project-dir",
-            str(ROOT / "dbt"),
-            "--profiles-dir",
-            str(ROOT / "dbt"),
-            "--vars",
-            f"{{current_congress: {CONGRESS}}}",
-        ],
-        env={**os.environ, **dbt_env(migrated_engine.url.render_as_string(hide_password=False))},
-        capture_output=True,
-        text=True,
-    )
-    assert result.returncode == 0, f"dbt build failed:\n{result.stdout}\n{result.stderr}"
+    def run_dbt(*args: str) -> None:
+        result = subprocess.run(
+            [
+                dbt,
+                *args,
+                "--project-dir",
+                str(ROOT / "dbt"),
+                "--profiles-dir",
+                str(ROOT / "dbt"),
+                "--vars",
+                f"{{current_congress: {CONGRESS}}}",
+            ],
+            env={
+                **os.environ,
+                **dbt_env(migrated_engine.url.render_as_string(hide_password=False)),
+            },
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, f"dbt {args[0]} failed:\n{result.stdout}\n{result.stderr}"
+
+    # The roster is all of Congress, while the fixture votes and bills name members whom the
+    # seven fixture legislators leave out. Tracked here means tracked and in raw.legislator, as
+    # it is on a real database, where the legislators source holds every member.
+    run_dbt("seed")
+    with migrated_engine.begin() as conn:
+        for table in ("statement_sources", "tracked_members"):  # the second is the first's parent
+            conn.execute(
+                text(
+                    f"DELETE FROM seed.{table} WHERE bioguide_id NOT IN "  # noqa: S608
+                    "(SELECT bioguide_id FROM raw.legislator)"
+                )
+            )
+    run_dbt("build", "--exclude-resource-type", "seed")
