@@ -114,10 +114,9 @@ describe('the homepage map', () => {
 });
 
 describe('the site header and footer', () => {
-  it('marks the current section and offers Support, with bills under Congress and no search icon', () => {
+  it('marks the current section, with bills under Congress and no search icon', () => {
     render(<SiteHeader active="Home" />);
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: 'Support' })).toHaveAttribute('href', '/support');
     expect(screen.queryByRole('link', { name: /Search/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Congress' }));
     expect(screen.getByRole('link', { name: 'Members' })).toHaveAttribute('href', '/members');
@@ -167,6 +166,21 @@ describe('the site header and footer', () => {
     spy.mockRestore();
   });
 
+  it('offers Support, in the header and the footer, only once there is a Ko-fi address', () => {
+    const site = content.loadSite();
+    const spy = vi.spyOn(content, 'loadSite').mockReturnValue({ ...site, kofiUrl: '' });
+    const shell = () => render(<PageShell active="Home">page</PageShell>);
+    const { unmount } = shell();
+    expect(screen.queryByRole('link', { name: /Support/ })).toBeNull();
+    unmount();
+
+    spy.mockReturnValue({ ...site, kofiUrl: 'https://ko-fi.com/example' });
+    shell();
+    expect(screen.getByRole('link', { name: 'Support' })).toHaveAttribute('href', '/support');
+    expect(screen.getByRole('link', { name: 'Support Term' })).toHaveAttribute('href', '/support');
+    spy.mockRestore();
+  });
+
   it('the footer carries the mission and the quick links, and no GitHub link', () => {
     render(
       <PageShell active="Home">
@@ -175,7 +189,7 @@ describe('the site header and footer', () => {
     );
     const footer = screen.getByRole('contentinfo');
     expect(within(footer).getByText(/nonpartisan and independent/)).toBeInTheDocument();
-    for (const name of ['About', 'Methodology', 'Support Term', 'Privacy policy']) {
+    for (const name of ['About', 'Methodology', 'Privacy policy']) {
       expect(within(footer).getByRole('link', { name })).toBeInTheDocument();
     }
     expect(within(footer).queryByRole('link', { name: /github/i })).toBeNull();

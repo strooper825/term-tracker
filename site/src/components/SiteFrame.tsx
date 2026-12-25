@@ -35,8 +35,8 @@ function HeartIcon() {
 /* Articles is linked only once there is one to read; /articles itself stays reachable. */
 const hasArticles = () => loadArticles().length > 0;
 
-/** The permanent header: Support, the wordmark and search on the first row, the sections on
- *  the second. It stays at the top of the window while the page scrolls. */
+/** The permanent header: Support (once site.json has a Ko-fi address) and the wordmark on the
+ *  first row, the sections on the second. It stays at the top of the window while the page scrolls. */
 export function SiteHeader({ active }: { active: NavKey }) {
   const tab = (key: NavKey, href: string, extra?: ReactNode) => (
     <a
@@ -56,14 +56,16 @@ export function SiteHeader({ active }: { active: NavKey }) {
       <header className="sticky top-0 z-30 bg-sheet border-b border-rule">
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 px-4 md:px-6 py-3 border-b border-ruleSoft">
           <div className="flex items-center">
-            <a
-              href="/support"
-              aria-label="Support"
-              className="inline-flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] md:min-h-[40px] px-0 md:px-4 border-[1.5px] border-navy rounded-ctl text-[14px] font-semibold text-navy hover:bg-navy hover:text-white"
-            >
-              <HeartIcon />
-              <span className="hidden md:inline">Support</span>
-            </a>
+            {loadSite().kofiUrl && (
+              <a
+                href="/support"
+                aria-label="Support"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] md:min-h-[40px] px-0 md:px-4 border-[1.5px] border-navy rounded-ctl text-[14px] font-semibold text-navy hover:bg-navy hover:text-white"
+              >
+                <HeartIcon />
+                <span className="hidden md:inline">Support</span>
+              </a>
+            )}
           </div>
           <Logo size="header" />
           {/* the third column stays, empty, so the wordmark sits in the middle */}
@@ -96,7 +98,7 @@ export function SiteFooter({ lastUpdated }: { lastUpdated: string | null }) {
     { label: 'About', href: '/about' },
     { label: 'Methodology', href: '/methodology' },
     ...(site.contactEmail ? [{ label: 'Contact', href: `mailto:${site.contactEmail}` }] : []),
-    { label: 'Support Term', href: '/support' },
+    ...(site.kofiUrl ? [{ label: 'Support Term', href: '/support' }] : []),
     { label: 'Privacy policy', href: '/privacy' },
   ];
   const column = (title: string, links: { label: string; href: string }[]) => (
