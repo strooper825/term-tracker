@@ -1434,6 +1434,7 @@ const NO_TRADES_SUMMARY: StockTradesSummary = {
   filings_parsed: 0,
   filings_scanned: 0,
   filings_failed: 0,
+  filings_unread: 0,
   latest_filing_date: null,
   trades: 0,
   purchases: 0,
@@ -1930,6 +1931,16 @@ export const SENATE_NO_FILINGS: StockTradesResponse = {
   checked_at: '2026-11-16T18:10:00Z',
 };
 
+/** An invented senator the eFD search lists two reports for: one read, one not opened yet. */
+export const EXAMPLE_SENATE_UNREAD: StockTradesResponse = {
+  ...EXAMPLE_SENATE,
+  summary: { ...EXAMPLE_SENATE.summary, filings: 2, filings_parsed: 1, filings_scanned: 0, filings_failed: 0, filings_unread: 1 },
+  filings: [
+    { ...EXAMPLE_SENATE.filings[0], doc_id: 'unread-1', status: 'unread', error: null, pages: null, amendment: 0, superseded_by: null, trades: 0 },
+    { ...EXAMPLE_SENATE.filings[1], status: 'parsed', superseded_by: null },
+  ],
+};
+
 /** An invented member with one read report, one scanned paper form and one that did not parse.
  *  Not a real member's filing: the trade rows exist to exercise the list. */
 export const EXAMPLE_MIXED: StockTradesResponse = {
@@ -1945,6 +1956,7 @@ export const EXAMPLE_MIXED: StockTradesResponse = {
     filings_parsed: 1,
     filings_scanned: 1,
     filings_failed: 1,
+    filings_unread: 0,
     latest_filing_date: '2026-03-31',
     trades: 3,
     purchases: 2,
@@ -2025,6 +2037,7 @@ export const EXAMPLE_TOP_BAND: StockTradesResponse = {
     filings_parsed: 1,
     filings_scanned: 0,
     filings_failed: 0,
+    filings_unread: 0,
     trades: 1,
     purchases: 1,
     sales: 0,

@@ -131,7 +131,7 @@ models:
         tests: [unique, not_null]
       - name: status
         tests:
-          - accepted_values: { arguments: { values: ["parsed", "paper", "failed"] } }
+          - accepted_values: { arguments: { values: ["parsed", "paper", "failed", "unread"] } }
       - name: filing_date
         tests: [not_null]
       - name: report_for

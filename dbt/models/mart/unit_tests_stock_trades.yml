@@ -147,13 +147,15 @@ unit_tests:
           - {source: house_ptr, status: success, finished_at: "2026-09-20 06:10:00+00"}
           - {source: house_ptr, status: failed, finished_at: "2026-09-21 06:10:00+00"}
           - {source: fec, status: success, finished_at: "2026-09-22 06:10:00+00"}
+      - input: source('raw', 'senate_ptr_search')
+        rows: []
     expect:
       rows:
-        - {bioguide_id: H_FILED, chamber: house, status: filed, filings: 3, filings_parsed: 1, filings_scanned: 1, filings_failed: 1, latest_filing_date: 2026-03-09, trades: 4, purchases: 2, sales: 1, exchanges: 1, purchases_low: "50001001.00", purchases_high: "15000.00", purchases_high_is_open: true, sales_low: "15001.00", sales_high: "50000.00", sales_high_is_open: false, first_trade_date: 2026-01-10, last_trade_date: 2026-01-20, covers_from: 2025-01-03, lookup_url: "https://disclosures-clerk.house.gov/FinancialDisclosure", source: house_clerk_ptr, checked_at: "2026-09-20 06:10:00+00"}
-        - {bioguide_id: H_NONE, chamber: house, status: no_filings, filings: 0, filings_parsed: 0, filings_scanned: 0, filings_failed: 0, latest_filing_date: null, trades: 0, purchases: 0, sales: 0, exchanges: 0, purchases_low: 0, purchases_high: 0, purchases_high_is_open: false, sales_low: 0, sales_high: 0, sales_high_is_open: false, first_trade_date: null, last_trade_date: null, covers_from: 2025-01-03, lookup_url: "https://disclosures-clerk.house.gov/FinancialDisclosure", source: house_clerk_ptr, checked_at: "2026-09-20 06:10:00+00"}
+        - {bioguide_id: H_FILED, chamber: house, status: filed, filings: 3, filings_parsed: 1, filings_scanned: 1, filings_failed: 1, filings_unread: 0, latest_filing_date: 2026-03-09, trades: 4, purchases: 2, sales: 1, exchanges: 1, purchases_low: "50001001.00", purchases_high: "15000.00", purchases_high_is_open: true, sales_low: "15001.00", sales_high: "50000.00", sales_high_is_open: false, first_trade_date: 2026-01-10, last_trade_date: 2026-01-20, covers_from: 2025-01-03, lookup_url: "https://disclosures-clerk.house.gov/FinancialDisclosure", source: house_clerk_ptr, checked_at: "2026-09-20 06:10:00+00"}
+        - {bioguide_id: H_NONE, chamber: house, status: no_filings, filings: 0, filings_parsed: 0, filings_scanned: 0, filings_failed: 0, filings_unread: 0, latest_filing_date: null, trades: 0, purchases: 0, sales: 0, exchanges: 0, purchases_low: 0, purchases_high: 0, purchases_high_is_open: false, sales_low: 0, sales_high: 0, sales_high_is_open: false, first_trade_date: null, last_trade_date: null, covers_from: 2025-01-03, lookup_url: "https://disclosures-clerk.house.gov/FinancialDisclosure", source: house_clerk_ptr, checked_at: "2026-09-20 06:10:00+00"}
         # eFD has never been read: the Senate has no record to show, and no checked date.
-        - {bioguide_id: S_SENATE, chamber: senate, status: senate_unavailable, filings: 0, filings_parsed: 0, filings_scanned: 0, filings_failed: 0, latest_filing_date: null, trades: 0, purchases: 0, sales: 0, exchanges: 0, purchases_low: 0, purchases_high: 0, purchases_high_is_open: false, sales_low: 0, sales_high: 0, sales_high_is_open: false, first_trade_date: null, last_trade_date: null, covers_from: 2025-01-03, lookup_url: "https://efdsearch.senate.gov/search/", source: senate_efd, checked_at: null}
-        - {bioguide_id: S_BOTH, chamber: senate, status: senate_unavailable, filings: 0, filings_parsed: 0, filings_scanned: 0, filings_failed: 0, latest_filing_date: null, trades: 0, purchases: 0, sales: 0, exchanges: 0, purchases_low: 0, purchases_high: 0, purchases_high_is_open: false, sales_low: 0, sales_high: 0, sales_high_is_open: false, first_trade_date: null, last_trade_date: null, covers_from: 2025-01-03, lookup_url: "https://efdsearch.senate.gov/search/", source: senate_efd, checked_at: null}
+        - {bioguide_id: S_SENATE, chamber: senate, status: senate_unavailable, filings: 0, filings_parsed: 0, filings_scanned: 0, filings_failed: 0, filings_unread: 0, latest_filing_date: null, trades: 0, purchases: 0, sales: 0, exchanges: 0, purchases_low: 0, purchases_high: 0, purchases_high_is_open: false, sales_low: 0, sales_high: 0, sales_high_is_open: false, first_trade_date: null, last_trade_date: null, covers_from: 2025-01-03, lookup_url: "https://efdsearch.senate.gov/search/", source: senate_efd, checked_at: null}
+        - {bioguide_id: S_BOTH, chamber: senate, status: senate_unavailable, filings: 0, filings_parsed: 0, filings_scanned: 0, filings_failed: 0, filings_unread: 0, latest_filing_date: null, trades: 0, purchases: 0, sales: 0, exchanges: 0, purchases_low: 0, purchases_high: 0, purchases_high_is_open: false, sales_low: 0, sales_high: 0, sales_high_is_open: false, first_trade_date: null, last_trade_date: null, covers_from: 2025-01-03, lookup_url: "https://efdsearch.senate.gov/search/", source: senate_efd, checked_at: null}
 
   - name: member_stock_trades_senate_once_efd_is_read
     model: member_stock_trades
@@ -162,26 +164,45 @@ unit_tests:
         rows:
           - {bioguide_id: S_FILED}
           - {bioguide_id: S_NONE}
+          - {bioguide_id: S_UNREAD}
+          - {bioguide_id: S_NEW}
+          - {bioguide_id: S_MOVED}
       - input: ref('term')
         rows:
           - {bioguide_id: S_FILED, chamber: senate, start_date: 2025-01-03}
           - {bioguide_id: S_NONE, chamber: senate, start_date: 2025-01-03}
+          - {bioguide_id: S_UNREAD, chamber: senate, start_date: 2025-01-03}
+          # Added since the last search eFD answered.
+          - {bioguide_id: S_NEW, chamber: senate, start_date: 2025-01-03}
+          # The same, with a report from the House Clerk before moving chambers.
+          - {bioguide_id: S_MOVED, chamber: senate, start_date: 2026-03-24}
       - input: ref('stock_trade_filing')
         rows:
           # Two filings, one replaced by the other: both count as filings.
           - {doc_id: R_OLD, bioguide_id: S_FILED, status: parsed, filing_date: 2026-03-05, fetched_at: 2026-11-16}
           - {doc_id: R_NEW, bioguide_id: S_FILED, status: parsed, filing_date: 2026-04-01, fetched_at: 2026-11-16}
+          - {doc_id: R_UNREAD, bioguide_id: S_UNREAD, status: unread, filing_date: 2026-04-02, fetched_at: 2026-11-16}
+          - {doc_id: D9, bioguide_id: S_MOVED, status: scanned, filing_date: 2025-06-02, fetched_at: 2026-11-16}
       - input: ref('stock_trade')
         rows:
           - {bioguide_id: S_FILED, direction: sale, amount_low: 1001, amount_high: 15000, trade_date: 2026-03-01}
       - input: source('meta', 'ingest_run')
         rows:
-          - {source: senate_ptr, status: success, finished_at: "2026-11-16 18:10:00+00"}
+          # The last run was refused partway: what the search covered is what counts.
+          - {source: senate_ptr, status: failed, finished_at: "2026-11-16 18:10:00+00"}
           - {source: house_ptr, status: success, finished_at: "2026-11-16 18:05:00+00"}
+      - input: source('raw', 'senate_ptr_search')
+        rows:
+          - {bioguide_id: S_FILED, fetched_at: "2026-11-16 18:10:00+00"}
+          - {bioguide_id: S_NONE, fetched_at: "2026-11-16 18:10:00+00"}
+          - {bioguide_id: S_UNREAD, fetched_at: "2026-11-16 18:10:00+00"}
     expect:
       rows:
-        - {bioguide_id: S_FILED, chamber: senate, status: filed, filings: 2, filings_parsed: 2, filings_scanned: 0, filings_failed: 0, latest_filing_date: 2026-04-01, trades: 1, purchases: 0, sales: 1, exchanges: 0, purchases_low: 0, purchases_high: 0, purchases_high_is_open: false, sales_low: "1001.00", sales_high: "15000.00", sales_high_is_open: false, first_trade_date: 2026-03-01, last_trade_date: 2026-03-01, covers_from: 2025-01-03, lookup_url: "https://efdsearch.senate.gov/search/", source: senate_efd, checked_at: "2026-11-16 18:10:00+00"}
-        - {bioguide_id: S_NONE, chamber: senate, status: no_filings, filings: 0, filings_parsed: 0, filings_scanned: 0, filings_failed: 0, latest_filing_date: null, trades: 0, purchases: 0, sales: 0, exchanges: 0, purchases_low: 0, purchases_high: 0, purchases_high_is_open: false, sales_low: 0, sales_high: 0, sales_high_is_open: false, first_trade_date: null, last_trade_date: null, covers_from: 2025-01-03, lookup_url: "https://efdsearch.senate.gov/search/", source: senate_efd, checked_at: "2026-11-16 18:10:00+00"}
+        - {bioguide_id: S_FILED, chamber: senate, status: filed, filings: 2, filings_parsed: 2, filings_scanned: 0, filings_failed: 0, filings_unread: 0, latest_filing_date: 2026-04-01, trades: 1, purchases: 0, sales: 1, exchanges: 0, purchases_low: 0, purchases_high: 0, purchases_high_is_open: false, sales_low: "1001.00", sales_high: "15000.00", sales_high_is_open: false, first_trade_date: 2026-03-01, last_trade_date: 2026-03-01, covers_from: 2025-01-03, lookup_url: "https://efdsearch.senate.gov/search/", source: senate_efd, checked_at: "2026-11-16 18:10:00+00"}
+        - {bioguide_id: S_NONE, chamber: senate, status: no_filings, filings: 0, filings_parsed: 0, filings_scanned: 0, filings_failed: 0, filings_unread: 0, latest_filing_date: null, trades: 0, purchases: 0, sales: 0, exchanges: 0, purchases_low: 0, purchases_high: 0, purchases_high_is_open: false, sales_low: 0, sales_high: 0, sales_high_is_open: false, first_trade_date: null, last_trade_date: null, covers_from: 2025-01-03, lookup_url: "https://efdsearch.senate.gov/search/", source: senate_efd, checked_at: "2026-11-16 18:10:00+00"}
+        - {bioguide_id: S_UNREAD, chamber: senate, status: filed, filings: 1, filings_parsed: 0, filings_scanned: 0, filings_failed: 0, filings_unread: 1, latest_filing_date: 2026-04-02, trades: 0, purchases: 0, sales: 0, exchanges: 0, purchases_low: 0, purchases_high: 0, purchases_high_is_open: false, sales_low: 0, sales_high: 0, sales_high_is_open: false, first_trade_date: null, last_trade_date: null, covers_from: 2025-01-03, lookup_url: "https://efdsearch.senate.gov/search/", source: senate_efd, checked_at: "2026-11-16 18:10:00+00"}
+        - {bioguide_id: S_NEW, chamber: senate, status: senate_unavailable, filings: 0, filings_parsed: 0, filings_scanned: 0, filings_failed: 0, filings_unread: 0, latest_filing_date: null, trades: 0, purchases: 0, sales: 0, exchanges: 0, purchases_low: 0, purchases_high: 0, purchases_high_is_open: false, sales_low: 0, sales_high: 0, sales_high_is_open: false, first_trade_date: null, last_trade_date: null, covers_from: 2025-01-03, lookup_url: "https://efdsearch.senate.gov/search/", source: senate_efd, checked_at: null}
+        - {bioguide_id: S_MOVED, chamber: senate, status: filed, filings: 1, filings_parsed: 0, filings_scanned: 1, filings_failed: 0, filings_unread: 0, latest_filing_date: 2025-06-02, trades: 0, purchases: 0, sales: 0, exchanges: 0, purchases_low: 0, purchases_high: 0, purchases_high_is_open: false, sales_low: 0, sales_high: 0, sales_high_is_open: false, first_trade_date: null, last_trade_date: null, covers_from: 2025-01-03, lookup_url: "https://efdsearch.senate.gov/search/", source: senate_efd, checked_at: null}
 
   # ADR 0032: a trade in an industry one of the member's committees oversees.
   - name: trade_committee_overlap_matches_seat_congress_and_sic_range

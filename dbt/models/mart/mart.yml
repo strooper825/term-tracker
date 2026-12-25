@@ -133,7 +133,7 @@ models:
     description: >
       One Periodic Transaction Report per row, for tracked members since the tracked Congress
       began: House reports from the Clerk (ADR 0018), Senate reports from eFD (ADR 0026).
-      parsed, scanned (paper) or failed; superseded_by names the Senate amendment that
+      parsed, scanned (paper), failed or unread (Senate, not opened yet); superseded_by names the Senate amendment that
       replaced a report.
     columns:
       - name: doc_id
@@ -144,7 +144,7 @@ models:
           - relationships: { arguments: { to: ref('member'), field: bioguide_id } }
       - name: status
         tests:
-          - accepted_values: { arguments: { values: ["parsed", "scanned", "failed"] } }
+          - accepted_values: { arguments: { values: ["parsed", "scanned", "failed", "unread"] } }
       - name: source
         tests:
           - accepted_values: { arguments: { values: ["house_clerk_ptr", "senate_efd"] } }
@@ -190,7 +190,7 @@ models:
 
   - name: member_stock_trades
     description: >
-      One row per tracked member: senate_unavailable (eFD never read), no_filings or filed
+      One row per tracked member: senate_unavailable (no eFD search has covered the senator), no_filings or filed
       (ADR 0018, ADR 0026), with the counts and value-band totals the Stock trades tab shows.
     columns:
       - name: bioguide_id

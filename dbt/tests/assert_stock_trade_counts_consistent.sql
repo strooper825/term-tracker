@@ -1,5 +1,5 @@
 -- The counts on the Stock trades tab equal the rows beside them (ADR 0018, ADR 0026): a parsed
--- filing has at least one trade unless a Senate amendment replaced it, a scanned or failed one
+-- filing has at least one trade unless a Senate amendment replaced it, a scanned, failed or unread one
 -- has none, and each member's trade and filing counts equal what mart.stock_trade and
 -- mart.stock_trade_filing hold.
 select 'filing status and trades disagree' as problem, doc_id as detail
@@ -19,7 +19,7 @@ union all
 select 'filing counts differ from mart.stock_trade_filing', s.bioguide_id
 from {{ ref('member_stock_trades') }} as s
 where s.filings <> (select count(*) from {{ ref('stock_trade_filing') }} as f where f.bioguide_id = s.bioguide_id)
-   or s.filings <> s.filings_parsed + s.filings_scanned + s.filings_failed
+   or s.filings <> s.filings_parsed + s.filings_scanned + s.filings_failed + s.filings_unread
    or s.trades <> s.purchases + s.sales + s.exchanges + (
        select count(*) from {{ ref('stock_trade') }} as t
        where t.bioguide_id = s.bioguide_id and t.direction = 'other'

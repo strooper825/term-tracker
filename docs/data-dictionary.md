@@ -249,7 +249,7 @@ all scanned. The other nine House members filed annual reports and extensions bu
 ingest: 4,599 index rows, 20 filings fetched, 22 requests, 17.5 MB, 21 seconds at one request a second;
 a normal night is 2 requests.
 
-## Raw tables: Senate Periodic Transaction Reports (Alembic migration `0013`, ADR 0026)
+## Raw tables: Senate Periodic Transaction Reports (Alembic migrations `0013` and `0019`, ADR 0026)
 
 Loaded by `python -m ingest.run --source senate_ptr` for every tracked member whose latest term is
 in the Senate. eFD (`efdsearch.senate.gov`) is read after agreeing to its statement on use
@@ -262,13 +262,15 @@ two tracked senators share a last name.
 
 | Table | Key | One row per |
 |---|---|---|
-| `raw.senate_ptr_report` | `report_id` | PTR of a tracked senator; columns `bioguide_id`, `status` (`parsed`, `paper`, `failed`), `error`, `supersedes` (the report an amendment replaces), `supersedes_note` (how that was decided, or why not), `payload` (`search`: `first`, `last`, `office`, `title`, `filed`, `report_for`, `amendment`, `kind`; `report`: `title`, `filer`, `filed_at`, `stated_total`, or `pages` for a paper report), `source_url` (the eFD page), `fetched_at` |
+| `raw.senate_ptr_search` | `bioguide_id` | tracked senator; `fetched_at` is the last complete eFD search that covered them |
+| `raw.senate_ptr_report` | `report_id` | PTR of a tracked senator; columns `bioguide_id`, `status` (`parsed`, `paper`, `failed`, `unread`), `error`, `supersedes` (the report an amendment replaces), `supersedes_note` (how that was decided, or why not), `payload` (`search`: `first`, `last`, `office`, `title`, `filed`, `report_for`, `amendment`, `kind`; `report`: `title`, `filer`, `filed_at`, `stated_total`, or `pages` for a paper report), `source_url` (the eFD page), `fetched_at` |
 | `raw.senate_ptr_transaction` | `report_id`, `row_number` | transaction row of a `parsed` report; `payload` holds every cell as printed (`transaction_date`, `owner`, `ticker` (null for `--`), `asset_name`, `asset_detail` (eFD's labelled lines under a bond or option, e.g. `Rate/Coupon`, `Matures`), `asset_type`, `type`, `amount`, `comment` (null for `--`)) |
 
 `status`: `parsed` is an electronic report whose rows read back as the count it states and whose
-heading names the matched senator; `paper` is a report filed as page images; `failed` is anything
-else, with `error`, and stores no rows. `parsed` and `paper` reports are fetched once (eFD reports
-cannot be edited); `failed` ones are retried nightly. An amendment (`amendment` > 0, "(Amendment)"
+heading names the matched senator; `paper` is a report filed as page images; `unread` is
+listed by the search but not opened yet; `failed` is anything else, with `error`, and stores no rows. `parsed` and `paper` reports are fetched once (eFD reports
+cannot be edited); `failed` and `unread` ones are
+retried nightly. Each report is saved as it is read, so a refusal partway keeps it. An amendment (`amendment` > 0, "(Amendment)"
 with no number counts as 1) is matched to the same filer's earlier report for the same date that
 shares the most rows, if it shares at least half the amendment's rows and strictly more than any
 other; otherwise `supersedes` stays null and `supersedes_note` starts `not resolved`.
@@ -617,8 +619,8 @@ One row per tracked member: what the Stock trades tab says (ADR 0018, ADR 0026).
 | Column | Description |
 |---|---|
 | `chamber` | `house` / `senate`, from the latest term |
-| `status` | `senate_unavailable` (a senator while eFD has never been read successfully: no Senate record to show), `no_filings` (the Clerk index or the eFD search lists no PTR for the member since the Congress began), `filed` (at least one PTR) |
-| `filings`, `filings_parsed`, `filings_scanned`, `filings_failed` | Reports by what reading them gave (a Senate paper report counts as scanned); the last three sum to `filings`. A Senate report an amendment replaced still counts as a filing |
+| `status` | `senate_unavailable` (a senator no complete eFD search has covered yet, with no House report either), `no_filings` (the Clerk index or the eFD search lists no PTR for the member since the Congress began), `filed` (at least one PTR) |
+| `filings`, `filings_parsed`, `filings_scanned`, `filings_failed`, `filings_unread` | Reports by what reading them gave (a Senate paper report counts as scanned); `filings_unread` are listed by eFD and not opened yet; the last four sum to `filings`. A Senate report an amendment replaced still counts as a filing |
 | `latest_filing_date` | Newest report's filing date |
 | `trades`, `purchases`, `sales`, `exchanges` | Rows in `mart.stock_trade` by `direction`; a trade with an unmapped type code is `other` and counts only in `trades` |
 | `purchases_low`, `purchases_high`, `sales_low`, `sales_high` | Sums of the low and high ends of the disclosed bands. They bracket the true total; a trade's real value lies inside its band |
@@ -626,7 +628,7 @@ One row per tracked member: what the Stock trades tab says (ADR 0018, ADR 0026).
 | `first_trade_date`, `last_trade_date` | Range of trade dates listed |
 | `covers_from` | The first day of the tracked Congress (macro `congress_start_date()`): what "no reports" is measured from |
 | `lookup_url`, `source`, `source_url` | The official search a person can check against: the Clerk's for House members (`house_clerk_ptr`), the Senate's for senators (`senate_efd`) |
-| `checked_at`, `fetched_at` | Last successful run of the member's chamber's source, `house_ptr` or `senate_ptr` (`meta.ingest_run`), and the latest fetch of a member's filings (else the same) |
+| `checked_at`, `fetched_at` | The last successful `house_ptr` run (`meta.ingest_run`), or for a senator the last complete eFD search that covered them (`raw.senate_ptr_search`, null if none), and the latest fetch of a member's filings (else the same) |
 
 Verified against the ingest 2026-09-20: Khanna `filed`, 20 filings all scanned, 0 trades; the other nine
 House members `no_filings`; the ten senators `senate_unavailable`. Against the local run of 2026-11-16
@@ -637,8 +639,8 @@ against the rows beside it and that no `senate_unavailable` senator has a PTR ro
 `GET /api/v1/members/{id}/stock-trades` returns the row as `status`, `chamber`, `covers_from`,
 `lookup_url`, `checked_at` and `summary` (the counts and totals above), with `filings` (every
 report, newest first) and `items` (every trade, newest first). The site formats those and computes
-nothing: the tab shows the empty-record message for `no_filings`, a "not available for the Senate"
-message for `senate_unavailable`, and for `filed` the summary, a notice for scanned and unreadable
+nothing: the tab shows the empty-record message for `no_filings`, a "not read yet"
+message for `senate_unavailable`, and for `filed` the summary, a notice for scanned, unreadable and unread
 reports, the trade list and the report list.
 
 ### `mart.annual_disclosure`

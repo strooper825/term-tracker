@@ -93,8 +93,9 @@ def search_row(
 
 
 class FakeEfd:
-    """Answers like eFD. ``refuse`` makes every request a 403; ``lapse_once`` sends the first
-    search back to the agreement, as a lapsed session is."""
+    """Answers like eFD. ``refuse`` makes every request a 403; ``refuse_after`` does so
+    once that many report pages were asked for; ``lapse_once`` sends the first search back to
+    the agreement, as a lapsed session is."""
 
     def __init__(
         self,
@@ -102,6 +103,7 @@ class FakeEfd:
         pages: dict[str, str] | None = None,
         *,
         refuse: bool = False,
+        refuse_after: int | None = None,
         lapse_once: bool = False,
     ) -> None:
         self.rows = list(rows)
@@ -111,6 +113,8 @@ class FakeEfd:
             else {k: read(v) for k, v in {**PAGES, **ANNUAL_PAGES}.items()}
         )
         self.refuse = refuse
+        self.refuse_after = refuse_after
+        self.reports_asked = 0
         self.lapse = lapse_once
         self.agreed = 0
         self.searches: list[dict[str, list[str]]] = []
@@ -145,6 +149,9 @@ class FakeEfd:
                 "result": "ok",
             }
             return httpx.Response(200, text=json.dumps(body))
+        if self.refuse_after is not None and self.reports_asked >= self.refuse_after:
+            return httpx.Response(403, text="Access Denied")
+        self.reports_asked += 1
         for report_id, page in self.pages.items():
             if path.startswith("/search/view/") and path.endswith(f"/{report_id}/"):
                 return httpx.Response(200, text=page)
