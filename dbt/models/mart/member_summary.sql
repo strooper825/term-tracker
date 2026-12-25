@@ -165,7 +165,10 @@ inner join latest_term as t on t.bioguide_id = m.bioguide_id
 inner join service as sv on sv.bioguide_id = m.bioguide_id
 left join leadership as ld on ld.bioguide_id = m.bioguide_id
 left join {{ ref('member_vote_stats') }} as s
+    -- the chamber served in now: a member who moved from the House to the Senate mid-Congress
+    -- has a row for each (Hern, 2026-11-30)
     on s.bioguide_id = m.bioguide_id and s.congress = {{ var('current_congress') }}
+    and s.chamber = t.chamber
 left join bills as b on b.bioguide_id = m.bioguide_id
 left join committees as c on c.bioguide_id = m.bioguide_id
 left join chairmanships as ch on ch.bioguide_id = m.bioguide_id

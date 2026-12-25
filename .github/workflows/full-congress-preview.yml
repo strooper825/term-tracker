@@ -89,6 +89,9 @@ jobs:
           echo "## Load" >> "$GITHUB_STEP_SUMMARY"
           for source in legislators fec census_acs house_ptr senate_ptr sec_industry house_annual senate_annual statements press_pages; do
             start=$SECONDS; result=ok
+            # reads the tickers from these staging views, which the nightly database already has
+            [ "$source" != sec_industry ] || dbt run --project-dir dbt --profiles-dir dbt --no-use-colors --quiet \
+              --select +stg_house_ptr_transactions +stg_senate_ptr_transactions || true
             python -m ingest.run --source "$source" || result=FAILED
             [ "$result" = ok ] || echo "::warning::$source failed"
             echo "- $source: $result, $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -117,6 +120,22 @@ jobs:
           dbt test --project-dir dbt --profiles-dir dbt --no-use-colors > test.log 2>&1 || true
           sed -n '/Finished running/,$p' test.log
           { echo "## Data tests"; tail -1 test.log; grep -E "^\S+ +(Failure|Warning|Runtime Error) in" test.log || true; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Rows behind each failed test
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          results = json.load(open("dbt/target/run_results.json"))["results"]
+          for r in results:
+              if r["status"] not in ("fail", "error", "warn"):
+                  continue
+              limit = 40 if r["status"] != "warn" else 6
+              print(f"\n=== {r['status']} {r['failures']} {r['unique_id']}\n{r.get('message')}", flush=True)
+              sql = f"select * from ({r['compiled_code'].strip().rstrip(';')}\n) as x limit {limit}"
+              subprocess.run(["psql", os.environ["LOCAL_URL"], "-A", "-c", sql])
+          PY
+          echo "=== fundraising detail"
+          psql "$LOCAL_URL" -x -c "select bioguide_id, status, raised, other, individual_small, individual_large, individual_total, pac, party, self_funding, transfers from mart.member_fundraising where other < -0.01 or raised < 0 or spent < 0 or cash_on_hand < 0 or debts < 0"
 
       - name: Sizes
         run: |
