@@ -14,7 +14,9 @@ with latest_term as (
 ),
 
 candidate as (
-    select
+    -- a member who once ran for another district has an id for each: the latest election, then
+    -- the latest filing, as ingest/sources/fec.py chooses
+    select distinct on (cand.bioguide_id)
         cand.bioguide_id,
         cand.candidate_id,
         cand.name as candidate_name,
@@ -24,6 +26,7 @@ candidate as (
     from {{ ref('stg_fec_candidates') }} as cand
     inner join latest_term as t on t.bioguide_id = cand.bioguide_id
     where cand.office = case t.chamber when 'house' then 'H' else 'S' end
+    order by cand.bioguide_id, coalesce(cand.active_through, 0) desc, cand.last_file_date desc nulls last
 ),
 
 cycle as (

@@ -5,7 +5,8 @@
 -- type ("Spouse Salary"), so `owner_code` is null rather than guessed. "N/A" is a source listed
 -- without its amount (a spouse's earned income need not be stated): `not_stated`.
 -- For a new member, the current-year amount is used when stated, else the preceding year's;
--- `amount_period` says which.
+-- `amount_period` says which. A current-year amount left at "$.00" beside a stated preceding
+-- year is usually a job that had ended, so the preceding year's is the one to show.
 with rows as (
     select
         r.source,
@@ -14,7 +15,10 @@ with rows as (
         r.row_index,
         r.payload -> 'cells' as c,
         r.payload -> 'detail' as d,
-        r.payload -> 'cells' ? 'amount_preceding' as two_amounts
+        r.payload -> 'cells' ? 'amount_preceding' as two_amounts,
+        r.payload -> 'cells' ->> 'amount' ~ '^\$[1-9]'
+            or (r.payload -> 'cells' ->> 'amount' ~ '^\$'
+                and coalesce(r.payload -> 'cells' ->> 'amount_preceding', '') !~ '^\$[1-9]') as use_current
     from {{ source('raw', 'annual_report_row') }} as r
     where r.source = 'house_clerk' and r.part = 'C'
 ),
@@ -24,20 +28,20 @@ picked as (
         rows.*,
         case
             when not two_amounts then c ->> 'amount'
-            when c ->> 'amount' ~ '^\$' then c ->> 'amount'
+            when use_current then c ->> 'amount'
             when c ->> 'amount_preceding' ~ '^\$' then c ->> 'amount_preceding'
             else c ->> 'amount'
         end as amount_raw,
         case
             when not two_amounts then null
-            when c ->> 'amount' ~ '^\$' then 'Current year to filing'
+            when use_current then 'Current year to filing'
             when c ->> 'amount_preceding' ~ '^\$' then 'Preceding year'
         end as amount_period
     from rows
 ),
 
 typed as (
-    select picked.*, regexp_match(amount_raw, '^\$([0-9,]+(?:\.[0-9]+)?)$') as exact
+    select picked.*, regexp_match(amount_raw, '^\$([0-9,]+(?:\.[0-9]+)?|\.[0-9]+)$') as exact
     from picked
 )
 

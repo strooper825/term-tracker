@@ -176,7 +176,7 @@ secret (never in `.env`; local development keeps its own URL):
   `seed.tracked_members` exists on a fresh database), `python -m ingest.run --source all`
   (votes before bills), `dbt build`, then `python -m ingest.freshness`, which fails the run
   when any source has no success in the last 26 hours and writes a freshness table plus the
-  database size against the 0.5 GB free tier to the step summary. On success it calls
+  database size against the Neon plan's 5 GB to the step summary. On success it calls
   `deploy.yml` in the same run. A failure in either job opens an issue labelled
   `nightly-failure` (or comments on the open one); the next fully successful run closes it.
   A source whose upstream refuses the runner outright (senate.gov since 2026-10-23) does not

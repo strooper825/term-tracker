@@ -62,3 +62,9 @@ contributor industry categories**. Concretely:
 - Small-donor share is defined as unitemized individual contributions ($200 or less in
   aggregate per donor) over total receipts, the OpenSecrets convention; the share of
   individual contributions only is also a mart column for anyone who prefers that basis.
+
+## Update, 2026-12-25
+
+Fourteen House members have two ids for the House, one from a district they ran in before. The
+current-office candidate is now the id with the latest election (`active_through`), then the
+latest filing. A tie still stops the run.

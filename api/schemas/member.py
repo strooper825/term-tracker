@@ -422,7 +422,9 @@ class AnnualAsset(BaseModel):
     asset_subtype: str | None
     owner_label: str
     value_raw: str = Field(description="As printed, e.g. $15,001 - $50,000")
-    value_kind: Literal["band", "none", "top_band", "exact", "not_valued", "unascertainable"]
+    value_kind: Literal[
+        "band", "none", "top_band", "exact", "not_valued", "unascertainable", "other"
+    ] = Field(description="other: written some other way; shown as printed, never totalled")
     value_low: float | None
     value_high: float | None
     income_type: str | None
@@ -453,8 +455,9 @@ class AnnualIncome(BaseModel):
     amount_raw: str = Field(
         description='As printed: "$193,400.00"; Senate "> $1,000" for a spouse; House "N/A"'
     )
-    amount_kind: Literal["exact", "over", "not_stated"] = Field(
-        description="not_stated: a House source listed without its amount"
+    amount_kind: Literal["exact", "over", "not_stated", "other"] = Field(
+        description="not_stated: a House source listed without its amount; other: written some "
+        "other way, shown as printed"
     )
     amount_low: float | None
     amount_high: float | None = Field(description="Null unless the amount is exact")

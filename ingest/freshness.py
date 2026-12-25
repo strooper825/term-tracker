@@ -3,7 +3,7 @@
 Fails (exit 1) when any registered source has no successful ``meta.ingest_run`` or its last
 success is older than ``--max-age-hours``. Prints a Markdown report, also appended to the
 GitHub step summary when ``GITHUB_STEP_SUMMARY`` is set, with the database size against the
-Neon free-tier allowance so growth is visible every night.
+Neon plan's allowance so growth is visible every night.
 
 A source whose newest finished run was refused by its upstream
 (:class:`ingest.http.SourceUnavailable`) is reported as ``unavailable`` and does not fail the
@@ -32,7 +32,7 @@ from ingest.db import connect
 from ingest.http import UNAVAILABLE_ERROR_PREFIX
 from ingest.run import SOURCES
 
-FREE_TIER_BYTES = 512 * 1024 * 1024  # Neon free tier: 0.5 GB of storage
+PLAN_BYTES = 5 * 1024 * 1024 * 1024  # Neon Build plan: 5 GB of storage
 WARN_FRACTION = 0.8
 # How long a changed bill may sit in meta.bill_refresh_queue before the check fails (ADR 0023).
 QUEUE_MAX_WAIT = timedelta(hours=72)
@@ -198,12 +198,12 @@ def report(
             f"| {status.source} | {stamp} | {age_text} | {status.rows_loaded or 0} | {flag} |"
         )
     lines += ["", "## Database size", ""]
-    fraction = total_bytes / FREE_TIER_BYTES
+    fraction = total_bytes / PLAN_BYTES
     lines.append(
-        f"Total: **{_mb(total_bytes)}** of the {_mb(FREE_TIER_BYTES)} free tier ({fraction:.0%})."
+        f"Total: **{_mb(total_bytes)}** of the {_mb(PLAN_BYTES)} Neon plan ({fraction:.0%})."
     )
     if fraction >= WARN_FRACTION:
-        lines.append(f"Warning: above {WARN_FRACTION:.0%} of the free tier.")
+        lines.append(f"Warning: above {WARN_FRACTION:.0%} of the Neon plan.")
     lines += ["", "| Schema | Size |", "|---|---|"]
     lines += [f"| {name} | {_mb(size)} |" for name, size in schema_bytes]
     if problems:
@@ -239,8 +239,8 @@ def main(argv: list[str] | None = None) -> int:
     if summary:
         with Path(summary).open("a", encoding="utf-8") as fh:
             fh.write(text)
-    if total >= WARN_FRACTION * FREE_TIER_BYTES:
-        print(f"::warning::database is at {total / FREE_TIER_BYTES:.0%} of the free tier")
+    if total >= WARN_FRACTION * PLAN_BYTES:
+        print(f"::warning::database is at {total / PLAN_BYTES:.0%} of the Neon plan")
     refused = [s.source for s in statuses if s.unavailable]
     for source in refused:
         print(f"::warning::{source} is unavailable: its upstream refused the newest run")

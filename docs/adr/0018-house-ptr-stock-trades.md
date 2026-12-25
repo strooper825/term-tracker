@@ -143,3 +143,13 @@ A run against the 56 tracked members on 2026-11-16: 50 PTRs of tracked members i
 26 parsed (101 transactions), 24 scanned, 0 failed, 52 requests, 21 MB, 51 s. Eight members have
 readable trades (Foxx, Miller, A. Smith, Clark, Begich, Spartz, Arrington, Jordan); Khanna, Cole
 and Raskin have scanned reports only. OCR of scanned reports remains open (PLAN section 12).
+
+## Update 2026-12-25: former seats
+
+With all 537 members tracked, nine reports were near misses: the Clerk lists Rich McCormick (GA-7)
+under GA06 and Lucy McBath (GA-6) under GA07, the districts they held until the 2025 map. A report
+filed for a House seat the member held as the Congress began now matches when the last name and
+the first name both do; McBath is listed as "Lucia Kay", so that first name is recorded in
+`CLERK_FIRST_NAMES`. Annual reports use the same rule. The trade reports a senator filed with the
+Clerk before leaving the House during the Congress (Kevin Hern, 2026) match the same way; their
+House annual reports are not collected.

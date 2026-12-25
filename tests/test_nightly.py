@@ -56,12 +56,12 @@ def test_a_refused_source_is_reported_but_does_not_fail_the_check() -> None:
     assert not ok and problems == ["senate_votes: no successful run recorded"]
 
 
-def test_report_mentions_free_tier_and_warns_near_it() -> None:
+def test_report_mentions_the_plan_and_warns_near_it() -> None:
     statuses = [SourceStatus("legislators", NOW - timedelta(hours=1), 818)]
     text = report(statuses, [], NOW, 100 * 1024 * 1024, [("raw", 90 * 1024 * 1024)])
-    assert "100.0 MB" in text and "512.0 MB" in text and "(20%)" in text
+    assert "100.0 MB" in text and "5120.0 MB" in text and "(2%)" in text
     assert "Warning" not in text
-    text = report(statuses, ["x: stale"], NOW, 450 * 1024 * 1024, [])
+    text = report(statuses, ["x: stale"], NOW, 4500 * 1024 * 1024, [])
     assert "Warning: above 80%" in text and "## Problems" in text
 
 

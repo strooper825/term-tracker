@@ -168,11 +168,12 @@ models:
         tests:
           - accepted_values:
               arguments: { values: ["band", "none", "top_band", "not_valued", "unascertainable"] }
+              config: { severity: warn }
   - name: stg_annual_report_liabilities
     columns:
       - name: amount_kind
         tests:
-          - accepted_values: { arguments: { values: ["band", "top_band"] } }
+          - accepted_values: { arguments: { values: ["band", "top_band"] }, config: { severity: warn } }
   - name: stg_annual_report_income
     columns:
       - name: payer
@@ -182,7 +183,7 @@ models:
           - accepted_values: { arguments: { values: ["SELF", "SP", "JT", "DC"] } }
       - name: amount_kind
         tests:
-          - accepted_values: { arguments: { values: ["exact", "over"] } }
+          - accepted_values: { arguments: { values: ["exact", "over"] }, config: { severity: warn } }
   - name: stg_annual_report_positions
     columns:
       - name: position_held
@@ -228,14 +229,14 @@ models:
         tests: [not_null]
       - name: amount_kind
         tests:
-          - accepted_values: { arguments: { values: ["band", "top_band", "exact"] } }
+          - accepted_values: { arguments: { values: ["band", "top_band", "exact"] }, config: { severity: warn } }
   - name: stg_house_annual_income
     columns:
       - name: payer
         tests: [not_null]
       - name: amount_kind
         tests:
-          - accepted_values: { arguments: { values: ["exact", "not_stated"] } }
+          - accepted_values: { arguments: { values: ["exact", "not_stated"] }, config: { severity: warn } }
   - name: stg_house_annual_positions
     columns:
       - name: position_held

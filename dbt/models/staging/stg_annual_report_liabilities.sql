@@ -10,7 +10,7 @@ with rows as (
         r.row_index,
         r.payload -> 'cells' as c,
         regexp_match(r.payload -> 'cells' -> 7 ->> 'text', '^\$([0-9,]+) - \$([0-9,]+)$') as band,
-        regexp_match(r.payload -> 'cells' -> 7 ->> 'text', '^(?:Spouse/DC )?Over \$([0-9,]+)$') as over
+        regexp_match(r.payload -> 'cells' -> 7 ->> 'text', '^(?:Spouse/DC )?Over \$([0-9,]+)(?: \(asset held independently by spouse or dependent child\))?$') as over
     from {{ source('raw', 'annual_report_row') }} as r
     where r.source = 'senate_efd' and r.part = '7'
 )

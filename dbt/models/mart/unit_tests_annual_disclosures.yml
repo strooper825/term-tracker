@@ -59,6 +59,9 @@ unit_tests:
           select 'senate_efd', 'D1', '3', 5, 'S1', now(),
                  '{"cells": [{"text": "4", "notes": []}, {"text": "Family LLC", "notes": []}, {"text": "Business Entity", "notes": []}, {"text": "Child", "notes": []}, {"text": "Unascertainable", "notes": []}, {"text": "", "notes": []}, {"text": "", "notes": []}]}'::jsonb
           union all
+          select 'senate_efd', 'D1', '3', 6, 'S1', now(),
+                 '{"cells": [{"text": "5", "notes": []}, {"text": "Spouse trust", "notes": []}, {"text": "Trust", "notes": []}, {"text": "Spouse", "notes": []}, {"text": "Over $1,000,000 and held independently by spouse or dependent child", "notes": []}, {"text": "", "notes": []}, {"text": "", "notes": []}]}'::jsonb
+          union all
           select 'senate_efd', 'D1', '7', 1, 'S1', now(), '{"cells": []}'::jsonb
     expect:
       rows:
@@ -67,6 +70,7 @@ unit_tests:
         - {row_label: "2", parent_label: null, asset_name: Checking, asset_notes: null, asset_category: Bank Deposit, asset_subtype: null, owner_code: JT, value_kind: none, value_low: 0, value_high: "1000.00", income_type: Interest}
         - {row_label: "3", parent_label: null, asset_name: Ranch, asset_notes: null, asset_category: Real Estate, asset_subtype: Unimproved Land, owner_code: SELF, value_kind: top_band, value_low: "50000000.00", value_high: null, income_type: Rent/Royalties}
         - {row_label: "4", parent_label: null, asset_name: Family LLC, asset_notes: null, asset_category: Business Entity, asset_subtype: null, owner_code: DC, value_kind: unascertainable, value_low: null, value_high: null, income_type: null}
+        - {row_label: "5", parent_label: null, asset_name: Spouse trust, asset_notes: null, asset_category: Trust, asset_subtype: null, owner_code: SP, value_kind: top_band, value_low: "1000000.00", value_high: null, income_type: null}
 
   - name: annual_report_version_takes_the_latest_amendment
     model: annual_report_version
@@ -229,6 +233,9 @@ unit_tests:
           select 'house_clerk', 'H2', 'C', 2, 'X2', now(),
                  '{"page": 4, "cells": {"source": "Clinic", "type": "Spouse salary", "amount": "N/A", "amount_preceding": "N/A"}, "detail": {}}'::jsonb
           union all
+          select 'house_clerk', 'H2', 'C', 3, 'X2', now(),
+                 '{"page": 4, "cells": {"source": "Former job", "type": "Salary", "amount": "$.00", "amount_preceding": "$3,000.00"}, "detail": {}}'::jsonb
+          union all
           select 'house_clerk', 'H1', 'A', 1, 'X1', now(), '{"page": 1, "cells": {}, "detail": {}}'::jsonb
     expect:
       rows:
@@ -236,3 +243,4 @@ unit_tests:
         - {doc_id: H1, row_index: 2, owner_code: null, payer: Hospital, amount_raw: N/A, amount_kind: not_stated, amount_low: null, amount_period: null, comments: Ended in May}
         - {doc_id: H2, row_index: 1, owner_code: null, payer: Commission, amount_raw: "$127,500.00", amount_kind: exact, amount_low: "127500.00", amount_period: Preceding year, comments: null}
         - {doc_id: H2, row_index: 2, owner_code: null, payer: Clinic, amount_raw: N/A, amount_kind: not_stated, amount_low: null, amount_period: null, comments: null}
+        - {doc_id: H2, row_index: 3, owner_code: null, payer: Former job, amount_raw: "$3,000.00", amount_kind: exact, amount_low: "3000.00", amount_period: Preceding year, comments: null}

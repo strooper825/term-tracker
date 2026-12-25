@@ -190,7 +190,7 @@ def load(
     today = today or date.today()
     with record_run(conn, SOURCE, BASE_URL) as run:
         fetched_at = datetime.now(UTC)
-        members = tracked_house_members(conn, bioguide_ids)
+        members = tracked_house_members(conn, bioguide_ids, since)
         seats = SeatIndex(members)
         rows = []
         listed: list[tuple[dict, IndexRow]] = []
