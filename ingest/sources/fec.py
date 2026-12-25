@@ -6,8 +6,8 @@ candidate ids and the chamber of the latest term):
 1. Every candidate id in congress-legislators ``id.fec`` is read from ``/candidates/`` and
    stored in ``raw.fec_candidate``. The member's **current-office candidate** is the one
    whose ``office`` letter matches the chamber (``H`` for the House, ``S`` for the Senate; the
-   letter is also the first character of the id). Two matches is a shape the plan does not
-   anticipate and stops the run; none means the member has no FEC record for this office.
+   letter is also the first character of the id). Of several, the one with the latest election
+   and filing counts; a tie stops the run; none means the member has no FEC record for this office.
 2. ``/committees/?candidate_id=&cycle=`` lists the committees linked to those candidates in
    the cycle; each is stored in ``raw.fec_committee`` once per tracked candidate it names.
    The **principal campaign committee** is the one with ``designation = 'P'``. Leadership PACs
@@ -126,9 +126,22 @@ def fetch_totals(
 
 
 def select_candidate(chamber: str, candidates: list[dict[str, Any]]) -> dict[str, Any] | None:
-    """The candidate record for the member's current office (by ``office`` letter)."""
+    """The candidate record for the member's current office (by ``office`` letter).
+
+    A member who once ran for another district keeps the old id, so one office can have several
+    (14 House members in December 2026). The current one is the id with the latest election
+    (``active_through``), then the latest filing; ``mart.member_fundraising`` applies the same
+    rule. A tie is still not a choice this code makes.
+    """
     office = OFFICE_FOR_CHAMBER[chamber]
     matching = [c for c in candidates if c["office"] == office]
+    if len(matching) > 1:
+
+        def recency(candidate: dict[str, Any]) -> tuple[int, str]:
+            return candidate.get("active_through") or 0, candidate.get("last_file_date") or ""
+
+        latest = max(recency(c) for c in matching)
+        matching = [c for c in matching if recency(c) == latest]
     if len(matching) > 1:
         ids = ", ".join(c["candidate_id"] for c in matching)
         raise SourceShapeError(

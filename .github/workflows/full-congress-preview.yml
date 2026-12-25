@@ -1,0 +1,208 @@
+name: Full Congress preview
+
+# A rehearsal with every current member tracked. It never writes to Neon and never deploys to
+# production: raw, seed and meta are read from Neon once into a Postgres in the runner, the
+# missing members' data is loaded there, and the site goes to a Vercel preview link.
+#
+# For the preview branch only; not meant to be merged. The loaded copy is kept in the Actions
+# cache, so a later push rebuilds from it without reading Neon again.
+on:
+  push:
+    branches: [claude/project-thread-tooizr]
+
+concurrency:
+  group: full-congress-preview
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # The runner's Postgres. NEON_URL appears in the one step that dumps, and nowhere else.
+  DATABASE_URL: postgresql+psycopg://term:term@127.0.0.1:5432/term_tracker
+  LOCAL_URL: postgresql://term:term@127.0.0.1:5432/term_tracker
+  PGHOST: 127.0.0.1
+  PGPORT: "5432"
+  PGUSER: term
+  PGPASSWORD: term
+  PGDATABASE: term_tracker
+
+jobs:
+  data:
+    name: copy, load the missing members, build the mart
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    services: &postgres
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: term
+          POSTGRES_PASSWORD: term
+          POSTGRES_DB: term_tracker
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U term -d term_tracker" --health-interval 2s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install ".[dbt]"
+
+      - name: Reuse the copy an earlier run loaded
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: copy.dump
+          key: full-congress-copy-${{ github.run_id }}
+          restore-keys: full-congress-copy-
+
+      - name: Copy raw, seed and meta from Neon (read only)
+        if: steps.cache.outputs.cache-matched-key == ''
+        env:
+          NEON_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          url=$(printf '%s' "$NEON_URL" | sed -E 's#^postgres(ql)?(\+psycopg)?://#postgresql://#')
+          docker run --rm --network host -e PGURL="$url" -v "$PWD:/w" -w /w postgres:17 \
+            sh -c 'pg_dump "$PGURL" --format=custom --no-owner --no-privileges --schema=raw --schema=seed --schema=meta --file=copy.dump'
+          ls -l copy.dump
+
+      - name: Load the copy into the runner's Postgres
+        run: |
+          docker run --rm --network host -v "$PWD:/w" -w /w postgres:17 \
+            pg_restore --dbname="$LOCAL_URL" --no-owner --no-privileges --exit-on-error copy.dump
+          psql "$LOCAL_URL" -Atc "select pg_size_pretty(pg_database_size(current_database()))"
+
+      - name: dbt seed (all current members)
+        run: dbt seed --project-dir dbt --profiles-dir dbt --no-use-colors
+
+      # Bills, votes, geography and state legislatures already cover the whole Congress.
+      - name: Load the member sources
+        id: load
+        env:
+          FEC_API_KEY: ${{ secrets.FEC_API_KEY }}
+          CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
+          SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
+        run: |
+          echo "## Load" >> "$GITHUB_STEP_SUMMARY"
+          for source in legislators fec census_acs house_ptr senate_ptr sec_industry house_annual senate_annual statements press_pages; do
+            start=$SECONDS; result=ok
+            python -m ingest.run --source "$source" || result=FAILED
+            [ "$result" = ok ] || echo "::warning::$source failed"
+            echo "- $source: $result, $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Keep the loaded copy for the next run
+        run: |
+          rm -f copy.dump
+          docker run --rm --network host -v "$PWD:/w" -w /w postgres:17 \
+            sh -c 'pg_dump "$0" --format=custom --no-owner --no-privileges --schema=raw --schema=seed --schema=meta --file=copy.dump' "$LOCAL_URL"
+          ls -l copy.dump
+      - uses: actions/cache/save@v4
+        with:
+          path: copy.dump
+          key: full-congress-copy-${{ github.run_id }}
+
+      - name: Build the mart
+        run: |
+          start=$SECONDS
+          dbt run --project-dir dbt --profiles-dir dbt --no-use-colors
+          echo "- mart: $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Reported, not fatal: a rehearsal should show every failure at once, with the site.
+      - name: Test the mart
+        run: |
+          dbt test --project-dir dbt --profiles-dir dbt --no-use-colors > test.log 2>&1 || true
+          sed -n '/Finished running/,$p' test.log
+          { echo "## Data tests"; tail -1 test.log; grep -E "^\S+ +(Failure|Warning|Runtime Error) in" test.log || true; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Sizes
+        run: |
+          {
+            echo "## Database"
+            psql "$LOCAL_URL" -At -F ': ' -c "select 'total', pg_size_pretty(pg_database_size(current_database()))"
+            psql "$LOCAL_URL" -At -F ': ' -c "select n.nspname, pg_size_pretty(sum(pg_total_relation_size(c.oid))) from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind in ('r','m') and n.nspname in ('raw','staging','mart','seed','meta') group by 1 order by sum(pg_total_relation_size(c.oid)) desc"
+            psql "$LOCAL_URL" -At -F ': ' -c "select n.nspname || '.' || c.relname, pg_size_pretty(pg_total_relation_size(c.oid)) from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind in ('r','m') and n.nspname in ('raw','mart') order by pg_total_relation_size(c.oid) desc limit 12"
+            echo "nightly read of the mart (bytes, uncompressed COPY text):"
+            docker run --rm --network host postgres:17 pg_dump "$LOCAL_URL" --schema=mart --schema=seed --schema=meta | wc -c
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Snapshot the mart for the site build
+        run: scripts/mart-snapshot.sh dump "$LOCAL_URL" mart-snapshot.dump
+      - uses: actions/upload-artifact@v4
+        with:
+          name: full-congress-mart
+          path: mart-snapshot.dump
+          retention-days: 7
+          compression-level: 0
+
+  site:
+    name: build the site and deploy a preview
+    needs: data
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services: *postgres
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      API_BASE_URL: http://127.0.0.1:8000
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install .
+      - uses: actions/download-artifact@v4
+        with:
+          name: full-congress-mart
+      - name: Load the mart
+        run: scripts/mart-snapshot.sh restore "$LOCAL_URL" mart-snapshot.dump
+      - name: Start the API
+        run: |
+          nohup uvicorn api.main:app --host 127.0.0.1 --port 8000 > api.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8000/api/v1/meta/freshness > /dev/null && exit 0
+            sleep 1
+          done
+          cat api.log; exit 1
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: site
+      - name: Build the site
+        working-directory: site
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          start=$SECONDS
+          npx vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
+          npx vercel build --token="$VERCEL_TOKEN"
+          echo "- site build: $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h . | tail -1
+      - name: API log (on failure)
+        if: failure()
+        run: tail -c 20000 api.log || true
+      - name: Drop the prefetch payloads and report the size
+        working-directory: site
+        run: |
+          node scripts/strip-prefetch-payloads.mjs .vercel/output/static | tee -a "$GITHUB_STEP_SUMMARY"
+          bytes=$(tar -czf - -C .vercel output | wc -c)
+          echo "- Upload: about $(( bytes / 1000000 )) MB of the 1,000 MB a Pro upload may be" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Confirm the built site cannot reach the API
+        working-directory: site
+        run: node scripts/check-static.mjs .vercel/output/static
+      - name: Deploy the preview
+        working-directory: site
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          url=$(npx vercel deploy --prebuilt --archive=tgz --token="$VERCEL_TOKEN")
+          echo "deployed: $url" | tee -a "$GITHUB_STEP_SUMMARY"
+          # 200 means anyone with the link can open it; 401 or a redirect means Vercel asks for a sign-in
+          curl -s -o /dev/null -w "anonymous visit: HTTP %{http_code}\n" "$url" | tee -a "$GITHUB_STEP_SUMMARY"

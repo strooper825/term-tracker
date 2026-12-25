@@ -130,6 +130,18 @@ def test_two_candidates_for_one_office_stop_the_run() -> None:
         src.select_candidate("senate", [a, b])
 
 
+def test_an_id_from_a_former_district_gives_way_to_the_latest_election() -> None:
+    """A member who ran for another district keeps the old id (14 House members, 2026-12)."""
+    old = {"candidate_id": "H4AZ06045", "office": "H", "active_through": 2010}
+    new = {"candidate_id": "H8AZ05097", "office": "H", "active_through": 2026}
+    assert src.select_candidate("house", [old, new]) is new
+    assert src.select_candidate("house", [new, old]) is new
+    refiled = {**new, "candidate_id": "H2AZ01000", "last_file_date": "2026-03-01"}
+    assert src.select_candidate("house", [new, refiled]) is refiled
+    with pytest.raises(src.SourceShapeError):
+        src.select_candidate("house", [new, {**new, "candidate_id": "H2AZ01000"}])
+
+
 def test_two_principal_committees_stop_the_run() -> None:
     committees = [
         {"committee_id": "C1", "designation": "P"},
