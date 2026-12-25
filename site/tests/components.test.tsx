@@ -153,7 +153,6 @@ describe('member dashboard: given these mart rows, this text renders', () => {
     expect(screen.getByText('Tracking 119th Congress')).toBeInTheDocument();
     expect(facts()).toEqual({
       'Current term': 'Jan 3, 2021 – Jan 3, 2027',
-      'Roll calls': '890in the 119th',
       Age: '49',
       'Serving since': '2013',
       Term: '3rd2nd in the Senate',
@@ -166,7 +165,6 @@ describe('member dashboard: given these mart rows, this text renders', () => {
     render(dashboard());
     expect(facts()).toEqual({
       'Current term': 'Jan 3, 2025 – Jan 3, 2027',
-      'Roll calls': '657to date',
       Age: '45',
       'Serving since': '2019',
       Term: '4th',

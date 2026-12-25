@@ -62,15 +62,7 @@ describe('header: given a mart row, these labels render', () => {
     expect(h.seatShort).toBe('WI-1');
     expect(h.chamberLabel).toBe('U.S. House of Representatives');
     expect(h.congress).toBe('119th Congress');
-    expect(h.facts.slice(0, 2)).toEqual([
-      { label: 'Current term', value: 'Jan 3, 2025 – Jan 3, 2027' },
-      { label: 'Roll calls', value: '657', note: 'to date' },
-    ]);
-  });
-
-  it('counts the roll calls held since a member joined, as attendance does', () => {
-    const joinedLate = { ...COTTON, votes: { ...COTTON.votes, roll_calls: 999, positions: 12 } };
-    expect(buildHeader(joinedLate).facts[1]).toEqual({ label: 'Roll calls', value: '12', note: 'in the 119th' });
+    expect(h.facts[0]).toEqual({ label: 'Current term', value: 'Jan 3, 2025 – Jan 3, 2027' });
   });
 
   it('Senate seat Arkansas (Class 2) with a six-year term spanning three Congresses', () => {
@@ -79,10 +71,7 @@ describe('header: given a mart row, these labels render', () => {
     expect(h.seat).toBe('Arkansas · Class 2');
     expect(h.seatShort).toBe('Arkansas (Class 2)');
     expect(h.congress).toBe('Tracking 119th Congress');
-    expect(h.facts.slice(0, 2)).toEqual([
-      { label: 'Current term', value: 'Jan 3, 2021 – Jan 3, 2027' },
-      { label: 'Roll calls', value: '890', note: 'in the 119th' },
-    ]);
+    expect(h.facts[0]).toEqual({ label: 'Current term', value: 'Jan 3, 2021 – Jan 3, 2027' });
   });
 
   it('at-large districts and party spellings', () => {

@@ -36,14 +36,14 @@ export function MemberHeader({ member }: { member: MemberHeaderModel }) {
   );
 }
 
-/* The facts the header opens with: current term, roll calls, age, serving since, term number.
+/* The facts the header opens with: current term, age, serving since, term number.
    Label over value, the value at heading size, so they read before the stat strip does. */
 export function MemberFacts({ facts }: { facts: HeaderFact[] }) {
   return (
-    <dl className="m-0 grid grid-cols-2 md:flex md:flex-wrap gap-x-9 gap-y-4 border-t border-rule pt-[18px]">
+    <dl className="m-0 grid grid-cols-3 md:flex md:flex-wrap gap-x-4 md:gap-x-9 gap-y-4 border-t border-rule pt-[18px]">
       {facts.map((f, i) => (
         // the term dates are the longest value: a full row on a phone so they do not wrap
-        <div key={f.label} className={`flex flex-col gap-1 min-w-0 ${i === 0 ? 'col-span-2 md:col-span-1' : ''}`}>
+        <div key={f.label} className={`flex flex-col gap-1 min-w-0 ${i === 0 ? 'col-span-3 md:col-span-1' : ''}`}>
           <dt className="text-label uppercase text-ink2">{f.label}</dt>
           <dd className="m-0 flex items-baseline gap-x-2 flex-wrap tnum">
             <span className="text-heading font-semibold text-ink">{f.value}</span>
