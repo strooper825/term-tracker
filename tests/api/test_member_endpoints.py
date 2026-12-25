@@ -509,6 +509,7 @@ def _trades_summary(status: str, **overrides: object) -> dict:
         "filings_parsed": 0,
         "filings_scanned": 0,
         "filings_failed": 0,
+        "filings_unread": 0,
         "latest_filing_date": None,
         "trades": 0,
         "purchases": 0,
@@ -592,10 +593,11 @@ def test_stock_trades_for_a_member_with_reports(client: TestClient) -> None:
             "mart.member_stock_trades": [
                 _trades_summary(
                     "filed",
-                    filings=3,
+                    filings=4,
                     filings_parsed=1,
                     filings_scanned=1,
                     filings_failed=1,
+                    filings_unread=1,
                     trades=2,
                     sales=2,
                     sales_low=30002,
@@ -607,6 +609,7 @@ def test_stock_trades_for_a_member_with_reports(client: TestClient) -> None:
                 _filing_row("20033945", "parsed", 2),
                 _filing_row("8221322", "scanned", 0),
                 _filing_row("20034201", "failed", 0),
+                _filing_row("20034202", "unread", 0),
             ],
             "ORDER BY trade_date DESC, doc_id DESC": [_trade_row(1), _trade_row(2)],
         },
@@ -614,7 +617,8 @@ def test_stock_trades_for_a_member_with_reports(client: TestClient) -> None:
     body = client.get("/api/v1/members/S001213/stock-trades").json()
     assert body["status"] == "filed" and body["chamber"] == "house"
     assert body["summary"]["filings_scanned"] == 1 and body["summary"]["sales_high"] == 100000
-    assert [f["status"] for f in body["filings"]] == ["parsed", "scanned", "failed"]
+    assert [f["status"] for f in body["filings"]] == ["parsed", "scanned", "failed", "unread"]
+    assert body["summary"]["filings_unread"] == 1
     assert body["filings"][2]["error"].startswith("page 1")
     assert [t["row_number"] for t in body["items"]] == [1, 2]
     assert body["items"][0]["amount_high"] == 50000

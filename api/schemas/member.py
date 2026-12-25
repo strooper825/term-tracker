@@ -275,7 +275,7 @@ class StatementsResponse(BaseModel):
 
 
 StockTradesStatus = Literal["filed", "no_filings", "senate_unavailable"]
-PtrFilingStatus = Literal["parsed", "scanned", "failed"]
+PtrFilingStatus = Literal["parsed", "scanned", "failed", "unread"]
 
 
 class CommitteeOverlap(BaseModel):
@@ -338,7 +338,8 @@ class StockTradeFiling(BaseModel):
     filing_date: dt.date
     status: PtrFilingStatus = Field(
         description="parsed: trades read; scanned: a paper form with no text layer, so no "
-        "trades can be read; failed: text present but the table did not parse"
+        "trades can be read; failed: text present but the table did not parse; "
+        "unread: listed by eFD, not opened yet"
     )
     error: str | None
     pages: int | None
@@ -358,6 +359,10 @@ class StockTradesSummary(BaseModel):
     filings_parsed: int
     filings_scanned: int
     filings_failed: int
+    # Defaults to 0 so the site still builds from a snapshot taken before this column existed.
+    filings_unread: int = Field(
+        default=0, description="Listed by eFD, not opened yet; retried nightly"
+    )
     latest_filing_date: dt.date | None
     trades: int
     purchases: int
@@ -380,12 +385,14 @@ class StockTradesResponse(BaseModel):
     chamber: Literal["house", "senate"]
     status: StockTradesStatus = Field(
         description="filed: the member has Periodic Transaction Reports; no_filings: the "
-        "Clerk (House) or eFD (Senate) lists none for the member; senate_unavailable: eFD has "
-        "never been read successfully, so there is no Senate record to show (ADR 0026)"
+        "Clerk (House) or eFD (Senate) lists none for the member; senate_unavailable: no "
+        "complete eFD search has covered the senator yet, so nothing is known (ADR 0026)"
     )
     covers_from: dt.date = Field(description="First day of the tracked Congress")
     lookup_url: str = Field(description="The official search, for checking against the source")
-    checked_at: dt.datetime | None = Field(description="Last successful ingest of the source")
+    checked_at: dt.datetime | None = Field(
+        description="When the source's list was last read for the member; null if never"
+    )
     summary: StockTradesSummary
     filings: list[StockTradeFiling] = Field(description="Newest first")
     items: list[StockTradeItem] = Field(description="Newest trade first")

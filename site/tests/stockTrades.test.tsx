@@ -8,6 +8,7 @@ import {
   EXAMPLE_MANY,
   EXAMPLE_MIXED,
   EXAMPLE_SENATE,
+  EXAMPLE_SENATE_UNREAD,
   EXAMPLE_TOP_BAND,
   KHANNA_ALL_SCANNED,
   SENATE_NO_FILINGS,
@@ -45,7 +46,7 @@ describe('stock trades: states with no trades to list', () => {
   it('says a senator’s eFD has not been read, and that this is a gap, not an empty record', () => {
     tab(COTTON_SENATE, 'Sen. Tom Cotton');
     expect(screen.getByRole('heading', { name: 'Stock trades' })).toBeInTheDocument();
-    expect(screen.getByText('Not collected for the Senate yet')).toBeInTheDocument();
+    expect(screen.getByText('Trade reports not read yet')).toBeInTheDocument();
     expect(screen.getByText(/not a sign that Sen\. Tom Cotton made no trades/)).toBeInTheDocument();
     const search = screen.getByRole('link', { name: /Search the Senate’s eFD/ });
     expect(search).toHaveAttribute('href', 'https://efdsearch.senate.gov/search/');
@@ -109,6 +110,18 @@ describe('stock trades: reports that could not be read', () => {
     ]);
     expect(rows[0]).toHaveTextContent('row 3 (page 1): amount');
     expect(rows[2]).toHaveTextContent('3 trades');
+  });
+
+  it('says a listed report has not been read yet, instead of leaving it out', () => {
+    tab(EXAMPLE_SENATE_UNREAD, 'Sen. Example');
+    expect(screen.getByText(/1 report has not been read yet, so its trades are not listed/)).toBeInTheDocument();
+    expect(within(reports()).getByText(/Not read yet/)).toBeInTheDocument();
+    expect(screen.queryByText(/No trade reports since/)).not.toBeInTheDocument();
+  });
+
+  it('says the Senate’s reports are unread for a senator who so far only has House ones', () => {
+    tab({ ...EXAMPLE_MIXED, chamber: 'senate', checked_at: null }, 'Sen. Example');
+    expect(screen.getByText(/Reports filed with the Senate have not been read yet/)).toBeInTheDocument();
   });
 
   it('keeps a Senate report an amendment replaced listed, and does not show its trades', () => {

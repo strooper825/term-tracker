@@ -692,7 +692,7 @@ describe('member dashboard: stock trades tab', () => {
     render(dashboard(COTTON));
     fireEvent.click(screen.getByRole('tab', { name: 'Stock trades' }));
     const panel = screen.getByRole('tabpanel');
-    expect(panel).toHaveTextContent('Not collected for the Senate yet');
+    expect(panel).toHaveTextContent('Trade reports not read yet');
     expect(panel).not.toHaveTextContent('No trade reports since');
     expect(within(panel).getByRole('link', { name: /Search the Senate’s eFD/ })).toHaveAttribute(
       'href',

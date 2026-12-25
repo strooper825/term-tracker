@@ -1,18 +1,21 @@
 -- One row per tracked member: what the Stock trades tab says (ADR 0018, ADR 0026).
---   senate_unavailable  a senator, while eFD has never been read successfully: there is no
---                       Senate record to show, and the tab says so instead of "none filed"
+--   senate_unavailable  a senator no complete eFD search has covered yet (eFD never answered, or
+--                       not since they were added) and with no House report either: the tab says
+--                       so instead of "none filed"
 --   no_filings          a member the Clerk index (House) or the eFD search (Senate) lists no
 --                       PTR for since the Congress began
 --   filed               a member with at least one PTR; `filings_scanned` counts paper forms
---                       whose trades cannot be read, `filings_failed` those that did not parse.
+--                       whose trades cannot be read, `filings_failed` those that did not parse,
+--                       `filings_unread` those eFD lists that have not been opened yet.
 --                       A Senate report an amendment replaced is counted as a filing, but its
 --                       trades are not: the amendment's are.
 -- Every figure the tab shows is a column here. The value totals add the ends of each trade
 -- disclosed band, so `*_low` is the least the trades could have been worth and `*_high` the most;
 -- `*_high_is_open` says a top-band trade ("Over $50,000,000") has no upper end, which makes the
 -- high total a floor for the high end, not a ceiling. `lookup_url` is the official search for
--- checking the tab against the source. `checked_at` is the last successful ingest of the
--- member's chamber's source (house_ptr or senate_ptr).
+-- checking the tab against the source. `checked_at` is when the source's list was
+-- last read for the member: the last successful house_ptr run, or the last complete eFD search
+-- that covered the senator (null when none has).
 with latest_term as (
     select distinct on (bioguide_id) bioguide_id, chamber
     from {{ ref('term') }}
@@ -26,6 +29,7 @@ filings as (
         count(*) filter (where status = 'parsed')::int as filings_parsed,
         count(*) filter (where status = 'scanned')::int as filings_scanned,
         count(*) filter (where status = 'failed')::int as filings_failed,
+        count(*) filter (where status = 'unread')::int as filings_unread,
         max(filing_date) as latest_filing_date,
         max(fetched_at) as fetched_at
     from {{ ref('stock_trade_filing') }}
@@ -53,25 +57,30 @@ trades as (
 
 checked as (
     select
-        case source when 'senate_ptr' then 'senate' else 'house' end as chamber,
-        max(finished_at) as at
-    from {{ source('meta', 'ingest_run') }}
-    where source in ('house_ptr', 'senate_ptr') and status = 'success'
-    group by 1
+        lt.bioguide_id,
+        case lt.chamber when 'senate' then s.fetched_at else h.at end as at
+    from latest_term as lt
+    left join {{ source('raw', 'senate_ptr_search') }} as s on s.bioguide_id = lt.bioguide_id
+    cross join (
+        select max(finished_at) as at
+        from {{ source('meta', 'ingest_run') }}
+        where source = 'house_ptr' and status = 'success'
+    ) as h
 )
 
 select
     m.bioguide_id,
     lt.chamber,
     case
+        when f.filings > 0 then 'filed'
         when lt.chamber = 'senate' and c.at is null then 'senate_unavailable'
-        when coalesce(f.filings, 0) = 0 then 'no_filings'
-        else 'filed'
+        else 'no_filings'
     end as status,
     coalesce(f.filings, 0) as filings,
     coalesce(f.filings_parsed, 0) as filings_parsed,
     coalesce(f.filings_scanned, 0) as filings_scanned,
     coalesce(f.filings_failed, 0) as filings_failed,
+    coalesce(f.filings_unread, 0) as filings_unread,
     f.latest_filing_date,
     coalesce(t.trades, 0) as trades,
     coalesce(t.purchases, 0) as purchases,
@@ -101,4 +110,4 @@ from {{ ref('member') }} as m
 inner join latest_term as lt on lt.bioguide_id = m.bioguide_id
 left join filings as f on f.bioguide_id = m.bioguide_id
 left join trades as t on t.bioguide_id = m.bioguide_id
-left join checked as c on c.chamber = lt.chamber
+left join checked as c on c.bioguide_id = m.bioguide_id

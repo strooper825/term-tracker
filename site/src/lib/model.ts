@@ -681,7 +681,7 @@ export function buildStatements(r: StatementsResponse): StatementsModel | null {
 /* ---- Stock trades (ADR 0018) ------------------------------------------------------------ */
 
 export type StockTradesStatus = 'filed' | 'no_filings' | 'senate_unavailable';
-export type FilingStatus = 'parsed' | 'scanned' | 'failed';
+export type FilingStatus = 'parsed' | 'scanned' | 'failed' | 'unread';
 
 export interface StockTradeRow {
   /** doc id and row number: unique per trade */
@@ -747,6 +747,10 @@ export interface StockTradesModel {
   filingsParsed: number;
   filingsScanned: number;
   filingsFailed: number;
+  /** Reports eFD lists that have not been opened yet. */
+  filingsUnread: number;
+  /** A senator with House reports whom no eFD search has covered yet. */
+  senateUnread: boolean;
   trades: number;
   purchases: number;
   sales: number;
@@ -766,6 +770,7 @@ const FILING_STATUS_LABEL: Record<FilingStatus, string> = {
   parsed: 'Trades read',
   scanned: 'Scanned paper form',
   failed: 'Could not be read',
+  unread: 'Not read yet',
 };
 
 /** A summed value band. An open top band has no high end, so only the floor is stated. */
@@ -831,6 +836,8 @@ export function buildStockTrades(r: StockTradesResponse): StockTradesModel {
     filingsParsed: sum.filings_parsed,
     filingsScanned: sum.filings_scanned,
     filingsFailed: sum.filings_failed,
+    filingsUnread: sum.filings_unread,
+    senateUnread: r.chamber === 'senate' && r.status === 'filed' && !r.checked_at,
     trades: sum.trades,
     purchases: sum.purchases,
     sales: sum.sales,

@@ -376,7 +376,7 @@ export interface StockTradeFiling {
   doc_id: string;
   year: number;
   filing_date: string;
-  status: 'parsed' | 'scanned' | 'failed';
+  status: 'parsed' | 'scanned' | 'failed' | 'unread';
   error: string | null;
   pages: number | null;
   /** Senate: 0 for an original, else the amendment number. House: null. */
@@ -393,6 +393,7 @@ export interface StockTradesSummary {
   filings_parsed: number;
   filings_scanned: number;
   filings_failed: number;
+  filings_unread: number;
   latest_filing_date: string | null;
   trades: number;
   purchases: number;

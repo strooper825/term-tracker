@@ -7,20 +7,24 @@
    (before any ", Jr.") equals the senator's. When two tracked senators share a last name, a
    first-name word must equal the senator's first, middle or nickname too; a row still matching
    two is logged and skipped, never guessed.
-3. Each such report is fetched once. One stored as ``parsed`` or ``paper`` is not fetched again
-   unless ``--full-refresh`` is given: a filed eFD report cannot be edited, only amended. A
-   ``failed`` one is retried every night, so a reader fix reaches it.
-4. The page is read by :mod:`ingest.senate_efd`: ``paper`` (page images, nothing to read),
+3. The search's answer is saved before any report is opened: every tracked senator is marked
+   as searched (``raw.senate_ptr_search``) and every listed report not held yet is stored as
+   ``unread``, so the site never says "none" about a report it has not got to.
+4. Each such report is fetched once, and saved as soon as it is read. One stored as
+   ``parsed`` or ``paper`` is not fetched again unless ``--full-refresh`` is given: a filed
+   eFD report cannot be edited, only amended. A ``failed`` or ``unread`` one is retried every
+   night, so a reader fix reaches it.
+5. The page is read by :mod:`ingest.senate_efd`: ``paper`` (page images, nothing to read),
    ``parsed`` (its rows go to ``raw.senate_ptr_transaction``) or ``failed`` (the reason is
    stored). The report's own heading must name the senator the search row was matched to.
-5. Every amendment of a tracked senator is then matched to the report it replaces
+6. Every amendment of a tracked senator is then matched to the report it replaces
    (:func:`ingest.senate_efd.amended_report`); ``supersedes`` holds that report's id, and dbt
    lists the replaced report but not its trades.
 
 Failure handling: a 403 at any step is senate.gov refusing this client, so the run is
-``unavailable`` and the rows already held stay (ADR 0020). A report that cannot be fetched is
-skipped tonight and retried tomorrow; the run fails if every attempted fetch failed. A changed
-search shape raises :class:`SourceShapeError`.
+``unavailable`` and the rows already held stay (ADR 0020), the reports read before the refusal
+included. A report that cannot be fetched stays ``unread`` and is retried tomorrow; the run fails if
+every attempted fetch failed. A changed search shape raises :class:`SourceShapeError`.
 """
 
 from __future__ import annotations
@@ -39,9 +43,11 @@ from psycopg.types.json import Jsonb
 from api.config import get_settings
 from ingest.db import connect
 from ingest.house_ptr import normalise_name
+from ingest.http import SourceUnavailable
 from ingest.load import record_run, upsert
 from ingest.senate_efd import (
     BASE_URL,
+    SEARCH_PATH,
     EfdClient,
     EfdParseError,
     SearchRow,
@@ -156,6 +162,42 @@ def search_all(client: EfdClient, since: date) -> list[SearchRow]:
             if len(rows) != total:
                 raise SourceShapeError(f"the search reports {total} rows; {len(rows)} read")
             return rows
+
+
+def record_search(
+    conn: Connection,
+    senators: Sequence[TrackedSenator],
+    matches: Sequence[Match],
+    fetched_at: datetime,
+) -> None:
+    """Save what the search listed: who it covered, and each report not held yet as unread."""
+    search_url = f"{BASE_URL}{SEARCH_PATH}"
+    upsert(
+        conn,
+        "raw",
+        "senate_ptr_search",
+        ["bioguide_id"],
+        [
+            {"bioguide_id": s.bioguide_id, "source_url": search_url, "fetched_at": fetched_at}
+            for s in senators
+        ],
+    )
+    with conn.cursor() as cur:
+        cur.executemany(
+            "INSERT INTO raw.senate_ptr_report "
+            "(report_id, bioguide_id, status, payload, source_url, fetched_at) "
+            "VALUES (%s, %s, 'unread', %s, %s, %s) ON CONFLICT (report_id) DO NOTHING",
+            [
+                (
+                    m.row.report_id,
+                    m.bioguide_id,
+                    Jsonb({"search": m.row.as_payload(), "report": {}}),
+                    report_url(m.row.path),
+                    fetched_at,
+                )
+                for m in matches
+            ],
+        )
 
 
 def _store(
@@ -317,6 +359,10 @@ def load(
                 row.report_id,
             )
 
+        record_search(conn, senators, matches, fetched_at)
+        conn.commit()
+        matched_ids = sorted({m.bioguide_id for m in matches})
+
         already = set() if full_refresh else stored_report_ids(conn)
         pending = [m for m in matches if m.row.report_id not in already]
         total = 0
@@ -328,10 +374,16 @@ def load(
             "owner": Counter(),
             "asset": Counter(),
         }
-        for match in pending:
+        for done, match in enumerate(pending):
             row = match.row
             try:
                 page = client.report(row.path)
+            except SourceUnavailable:
+                # What was read is saved already; the reports left stay unread until tomorrow.
+                resolve_amendments(conn, matched_ids)
+                conn.commit()
+                log.warning("eFD refused after %d of %d reports", done, len(pending))
+                raise
             except httpx.HTTPError as exc:
                 log.warning("%s: report not fetched tonight (%s); will retry", row.report_id, exc)
                 fetch_failures += 1
@@ -358,6 +410,7 @@ def load(
                     log.warning("%s: could not be read (%s)", row.report_id, error)
             statuses[status] += 1
             total += _store(conn, match, status, error, header, trades, fetched_at)
+            conn.commit()
             transactions += len(trades)
             for t in trades:
                 values["type"][t.type] += 1
@@ -367,7 +420,7 @@ def load(
 
         if pending and fetch_failures == len(pending):
             raise RuntimeError(f"every eFD report fetch failed tonight ({fetch_failures} reports)")
-        amendments = resolve_amendments(conn, sorted({m.bioguide_id for m in matches}))
+        amendments = resolve_amendments(conn, matched_ids)
         log.info(
             "%d search rows; %d reports of tracked senators (%d ambiguous); %d fetched: "
             "%s parsed, %s paper, %s failed, %d not fetched; %d transactions; amendments "

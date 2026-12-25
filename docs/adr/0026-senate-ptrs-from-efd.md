@@ -91,6 +91,17 @@ House member, and `checked_at` is the last successful `senate_ptr` run.
 **A refusal does not stop the night.** A 403 at any step raises `SourceUnavailable`
 (ADR 0020): the run is `unavailable`, and the rows already held stay on the site.
 
+**Update, 2026-12-25: reports are saved as they are read, and unread ones say so.** On the
+first night with all 100 senators, eFD answered 403 after about 106 of 197 new reports. The
+whole load was rolled back, and the pages of 83 senators then said eFD listed no reports.
+- The search's answer is now saved first. Every listed report not held yet is stored as
+  `unread`, and `raw.senate_ptr_search` records when a complete search last covered each senator.
+- Each report is committed as soon as it is read, so a refusal keeps what came before it and the
+  next night reads only what is left.
+- `senate_unavailable` now means no complete search has covered this senator yet, which also
+  holds for a senator added since the last one eFD answered. `checked_at` is that search's time,
+  not the last successful run. The two sections above are replaced to that extent.
+
 ## Consequences
 
 - The tab shows Senate trades. On the first run, 5 of the 16 tracked senators had reports:

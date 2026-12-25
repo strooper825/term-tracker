@@ -1,6 +1,7 @@
 -- One row per Senate Periodic Transaction Report of a tracked senator, typed from
 -- raw.senate_ptr_report (ADR 0026). `status` is what reading the eFD page gave: parsed, paper
--- (page images, nothing to read) or failed (the table did not read back whole). `report_for` is
+-- (page images, nothing to read), failed (the table did not read back whole) or unread (listed by
+-- the search, not opened yet). `report_for` is
 -- the date in the report's title; `filing_date` is the day eFD lists it as submitted, which for
 -- an amendment is the day of the amendment. `amendment` is 0 for an original. `supersedes` is the
 -- report an amendment replaces, matched by the rows they share (ingest.senate_efd).

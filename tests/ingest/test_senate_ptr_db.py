@@ -63,7 +63,12 @@ def clean(migrated_engine: Engine) -> Iterator[None]:
 
     def wipe() -> None:
         with migrated_engine.begin() as conn:
-            for table in ("senate_ptr_transaction", "senate_ptr_report", "legislator"):
+            for table in (
+                "senate_ptr_transaction",
+                "senate_ptr_report",
+                "senate_ptr_search",
+                "legislator",
+            ):
                 conn.execute(
                     text(f"DELETE FROM raw.{table} WHERE bioguide_id = :b"),  # noqa: S608
                     {"b": BIOGUIDE},
@@ -120,9 +125,10 @@ def test_each_report_of_the_senator_is_stored_and_the_amendment_matched(
 ) -> None:
     rows, requests = _load(FakeEfd(_rows()))
     reports = _reports(migrated_engine)
-    # Only the tracked senator's three readable reports: the 404 is skipped, not stored, and
-    # the other filers are ignored.
-    assert set(reports) == {BOOZMAN_A, BOOZMAN_B, BOOZMAN_AMENDMENT}
+    # Only the tracked senator's reports: the 404 is listed as unread, and the other filers
+    # are ignored.
+    assert set(reports) == {BOOZMAN_A, BOOZMAN_B, BOOZMAN_AMENDMENT, MISSING}
+    assert reports[MISSING] == ("unread", None, None, 0)
     assert reports[BOOZMAN_A] == ("parsed", None, None, 12)
     assert reports[BOOZMAN_B] == ("parsed", None, None, 14)
     assert reports[BOOZMAN_AMENDMENT] == ("parsed", BOOZMAN_B, "shares 13 of 14 rows", 14)
@@ -192,7 +198,7 @@ def test_a_refusal_keeps_what_is_held(migrated_engine: Engine, clean: None) -> N
     _load(FakeEfd(_rows()))
     with pytest.raises(SourceUnavailable):
         _load(FakeEfd(_rows(), refuse=True))
-    assert len(_reports(migrated_engine)) == 3
+    assert len(_reports(migrated_engine)) == 4
     with migrated_engine.connect() as conn:
         status, error = conn.execute(
             text(
@@ -203,9 +209,65 @@ def test_a_refusal_keeps_what_is_held(migrated_engine: Engine, clean: None) -> N
     assert status == "failed" and error.startswith("SourceUnavailable:")
 
 
-def test_every_fetch_failing_fails_the_run_and_stores_nothing(
+def test_every_fetch_failing_fails_the_run_and_lists_the_reports_as_unread(
     migrated_engine: Engine, clean: None
 ) -> None:
     with pytest.raises(RuntimeError, match="every eFD report fetch failed"):
         _load(FakeEfd(_rows(), pages={}))
+    reports = _reports(migrated_engine)
+    assert len(reports) == 4 and {r[0] for r in reports.values()} == {"unread"}
+
+
+def _searched(engine: Engine) -> datetime | None:
+    with engine.connect() as conn:
+        return conn.execute(
+            text("SELECT fetched_at FROM raw.senate_ptr_search WHERE bioguide_id = :b"),
+            {"b": BIOGUIDE},
+        ).scalar_one_or_none()
+
+
+def test_a_refusal_partway_keeps_the_reports_read_and_lists_the_rest_as_unread(
+    migrated_engine: Engine, clean: None
+) -> None:
+    # The search lists the amendment, B, A and the 404, in that order; two are read.
+    with pytest.raises(SourceUnavailable):
+        _load(FakeEfd(_rows(), refuse_after=2))
+    reports = _reports(migrated_engine)
+    assert reports[BOOZMAN_AMENDMENT] == ("parsed", BOOZMAN_B, "shares 13 of 14 rows", 14)
+    assert reports[BOOZMAN_B] == ("parsed", None, None, 14)
+    assert reports[BOOZMAN_A] == ("unread", None, None, 0)
+    assert reports[MISSING] == ("unread", None, None, 0)
+    assert _searched(migrated_engine) is not None
+
+
+def test_the_night_after_a_refusal_reads_only_what_is_left(
+    migrated_engine: Engine, clean: None
+) -> None:
+    with pytest.raises(SourceUnavailable):
+        _load(FakeEfd(_rows(), refuse_after=2))
+    _, requests = _load(FakeEfd(_rows()))
+    assert requests == 2 + 1 + 2
+    assert _reports(migrated_engine)[BOOZMAN_A] == ("parsed", None, None, 12)
+
+
+def test_a_full_refresh_cut_short_does_not_unread_what_was_read(
+    migrated_engine: Engine, clean: None
+) -> None:
+    _load(FakeEfd(_rows()))
+    with pytest.raises(SourceUnavailable):
+        _load(FakeEfd(_rows(), refuse_after=1), full_refresh=True)
+    assert _reports(migrated_engine)[BOOZMAN_A] == ("parsed", None, None, 12)
+
+
+def test_a_senator_with_no_report_is_marked_searched(migrated_engine: Engine, clean: None) -> None:
+    _load(FakeEfd([]))
     assert _reports(migrated_engine) == {}
+    assert _searched(migrated_engine) is not None
+
+
+def test_a_refused_search_does_not_mark_the_senator_searched(
+    migrated_engine: Engine, clean: None
+) -> None:
+    with pytest.raises(SourceUnavailable):
+        _load(FakeEfd(_rows(), refuse=True))
+    assert _searched(migrated_engine) is None

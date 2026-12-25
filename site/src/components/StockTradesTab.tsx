@@ -320,7 +320,7 @@ function TradeBrowser({ model }: { model: StockTradesModel }) {
           </ol>
           {results.length === 0 && (
             <p className="m-0 py-8 text-center text-base text-ink2">
-              {rows.length === 0 ? 'No trades could be read from these reports.' : 'No trades match these filters.'}
+              {rows.length === 0 ? (model.filingsUnread > 0 ? 'No trades have been read from these reports yet.' : 'No trades could be read from these reports.') : 'No trades match these filters.'}
             </p>
           )}
           {results.length === 0 && filtered && rows.length > 0 && (
@@ -346,7 +346,7 @@ function TradeBrowser({ model }: { model: StockTradesModel }) {
 export function StockTradesTab({ model, name }: { model: StockTradesModel; name: string }) {
   if (model.status === 'senate_unavailable') {
     return (
-      <Message model={model} title="Not collected for the Senate yet">
+      <Message model={model} title="Trade reports not read yet">
         <p className="m-0 text-base text-ink2 max-w-[60ch]">
           This site has not read the Senate&rsquo;s disclosure system for {name}. That is a gap in this
           site, not a sign that {name} made no trades.
@@ -376,7 +376,7 @@ export function StockTradesTab({ model, name }: { model: StockTradesModel; name:
       </Message>
     );
   }
-  const unread = model.filingsScanned + model.filingsFailed;
+  const incomplete = model.filingsScanned + model.filingsFailed + model.filingsUnread > 0 || model.senateUnread;
   return (
     <div className="flex flex-col gap-4 max-w-[1120px]">
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
@@ -387,13 +387,16 @@ export function StockTradesTab({ model, name }: { model: StockTradesModel; name:
           <a href="#annual-disclosure" className="text-navy underline underline-offset-2">what they own</a>
         </span>
       </div>
-      {unread > 0 && (
+      {incomplete && (
         <p className="m-0 px-4 py-3 bg-lockBg border border-dashed border-lockRule rounded-card text-body text-ink2 max-w-[80ch]">
           {model.filingsScanned > 0 &&
             `${model.filingsScanned} of ${model.filings} report${model.filings === 1 ? '' : 's'} ${model.filingsScanned === 1 ? 'is a scanned paper form' : 'are scanned paper forms'} this site cannot read, so ${model.filingsScanned === 1 ? 'its' : 'their'} trades are not listed. `}
           {model.filingsFailed > 0 &&
             `${model.filingsFailed} report${model.filingsFailed === 1 ? '' : 's'} could not be read automatically. `}
-          Every report is in the list below.
+          {model.filingsUnread > 0 &&
+            `${model.filingsUnread} report${model.filingsUnread === 1 ? ' has' : 's have'} not been read yet, so ${model.filingsUnread === 1 ? 'its' : 'their'} trades are not listed. `}
+          {model.senateUnread && 'Reports filed with the Senate have not been read yet. '}
+          {model.senateUnread ? 'The others are in the list below.' : 'Every report is in the list below.'}
         </p>
       )}
       <TradeBrowser model={model} />
