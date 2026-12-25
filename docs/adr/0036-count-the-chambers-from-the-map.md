@@ -16,7 +16,8 @@ map held House 217 R, 213 D, 1 I and Senate 52 R, 46 D, 2 I.
 - `mart.chamber_composition` counts `mart.seat`, without the six non-voting seats. Vacancies are
   435 or 100 less the seats held.
 - Independents keep the caucus congress-legislators records, one row per caucus.
-- "As of" is the day the member list was read. The source shown is congress-legislators.
+- "As of" is the day the member list was read. The page links to Methodology,
+  which credits congress-legislators (moved off the page on 2026-12-25 at the owner's request).
 - The seed, its dbt vars and the drift test `assert_composition_matches_legislators` are gone:
   there is no second copy to drift. The seat-total test still fails the build.
 - `senate_vp_party` (ADR 0014) stays a dbt var. The member list does not hold the Vice President.
