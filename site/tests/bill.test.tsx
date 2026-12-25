@@ -201,6 +201,11 @@ describe('bill page model', () => {
       { ...LAW_JOURNEY[2], status: 'no_roll_call', status_label: 'No roll call vote', date: null, vote: null },
     ]);
     expect(noRollCall[0]).toMatchObject({ statusLabel: 'No roll call vote', tone: 'neutral', vote: null });
+
+    const voice = buildJourney([
+      { ...LAW_JOURNEY[2], status: 'passed_no_roll_call', status_label: 'Passed, no roll call', detail: null, vote: null },
+    ]);
+    expect(voice[0]).toMatchObject({ statusLabel: 'Passed, no roll call', tone: 'done', detail: null, vote: null });
   });
 
   it('explains an absent summary rather than showing an empty box', () => {

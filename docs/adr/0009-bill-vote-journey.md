@@ -63,3 +63,12 @@ Verified 2026-09-14 against every roll call and action loaded for the 119th Cong
   the latest.
 - A new question or result spelling in a later Congress is caught by the result test, or shows
   as Pending until the macro is updated. It is never guessed.
+
+## Update 2026-12-25 (passages without a roll call)
+
+A bill passed by voice vote or unanimous consent read Pending for the chamber that passed it
+(H.R. 672 in the House). The Library of Congress records those passages under codes `8000` (House)
+and `17000` (Senate), which ADR 0013 checked against every passing roll call. A chamber stage with
+that action and no passing roll call is now `passed_no_roll_call`, "Passed, no roll call", dated
+from the action. A passage recorded on or after the day of a failed roll call replaces the
+failure. `no_roll_call` stays for a chamber with no passage on record although a later stage is.

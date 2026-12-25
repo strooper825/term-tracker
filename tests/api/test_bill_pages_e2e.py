@@ -205,7 +205,8 @@ def test_journey_enacted_joint_resolution_senate_first_with_no_house_roll_call(
         call["nay_total"],
     )
     assert senate["vote"]["result"] == "Joint Resolution Passed"
-    assert stages["house_vote"]["status"] == "no_roll_call"  # a later stage is on record
+    # passed by voice vote: action code 8000 and no roll call (ADR 0009)
+    assert stages["house_vote"]["status"] == "passed_no_roll_call"
     assert stages["house_vote"]["vote"] is None
     assert (stages["to_president"]["status_label"], stages["to_president"]["date"]) == (
         "Presented",

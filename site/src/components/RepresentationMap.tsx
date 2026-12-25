@@ -111,7 +111,7 @@ function SeatRow({ seat, link }: { seat: MapSeat; link: boolean }) {
   const detail = [seat.chamber === 'senate' ? seat.seatLabel : null, seat.partyNote].filter(Boolean).join(' · ');
   const body = (
     <>
-      <MemberPhoto photoUrl={seat.photoUrl} bioguideId={seat.bioguideId} className="w-9 h-9 rounded-full" />
+      <MemberPhoto photoUrl={seat.photoUrl} bioguideId={seat.bioguideId} name={seat.name} className="w-9 h-9 rounded-full" />
       <span className="flex-1 min-w-0 flex flex-col">
         <span className="text-[14px] font-semibold leading-snug">{seat.name}</span>
         {(detail || link) && (

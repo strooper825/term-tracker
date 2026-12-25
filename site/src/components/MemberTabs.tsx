@@ -3,8 +3,8 @@
 // Tabs for the member dashboard. Every panel is rendered on the server and passed in as a
 // node, so all of it is in the static HTML; this only decides which one is visible. The
 // selected tab lives in the URL hash (#election) so a tab can be linked to, and each tab is
-// its own component, so a tab can grow without touching the others. The tab bar sticks to the
-// top of the window while a long panel scrolls, so switching tabs never means scrolling back
+// its own component, so a tab can grow without touching the others. The tab bar sticks below the
+// site header while a long panel scrolls, so switching tabs never means scrolling back
 // up, and choosing a tab from there brings the new panel to its top.
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 
@@ -46,10 +46,11 @@ export function MemberTabs({ tabs }: { tabs: TabSpec[] }) {
     setActive(id);
     window.history.replaceState(null, '', `#${id}`);
     if (focus) refs.current[id]?.focus({ preventScroll: true });
-    // The bar is stuck to the top of the window: start the new panel at its top, not
+    // The bar is stuck below the site header: start the new panel at its top, not
     // wherever the previous panel happened to be scrolled to.
     const wrap = wrapRef.current;
-    if (wrap && wrap.getBoundingClientRect().top < 0) wrap.scrollIntoView({ block: 'start' });
+    const header = document.querySelector('[data-site-header]')?.getBoundingClientRect().height ?? 0;
+    if (wrap && wrap.getBoundingClientRect().top < header) wrap.scrollIntoView({ block: 'start' });
   };
 
   const onKeyDown = (e: KeyboardEvent, index: number) => {
@@ -79,7 +80,7 @@ export function MemberTabs({ tabs }: { tabs: TabSpec[] }) {
         ref={listRef}
         role="tablist"
         aria-label="Member dashboard sections"
-        className="sticky top-0 z-20 flex gap-1 overflow-x-auto overflow-y-hidden border-t border-rule px-7 bg-sheet shadow-[inset_0_-1px_0_#E6E4DF] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="sticky top-[var(--header-h)] z-20 flex gap-1 overflow-x-auto overflow-y-hidden border-t border-rule px-7 bg-sheet shadow-[inset_0_-1px_0_#E6E4DF] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {tabs.map((t, i) => {
           const on = t.id === active;

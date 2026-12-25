@@ -3,6 +3,7 @@
  *  Pure functions over GET /congress/seats rows, so they run at build time and in tests alike.
  *  Every member of Congress is on the map; only the tracked ones have a dashboard, and the rest
  *  link to their official website until coverage reaches all 535. */
+import { fold } from './fold';
 import type { BillListItem, SeatHolder } from './types';
 
 /** R, D, I, or V for a vacant seat. Any other party (none sit today) reads as independent. */
@@ -143,9 +144,9 @@ export interface MemberHit {
   name: string;
   /** "Republican · WI-1" */
   detail: string;
-  /** What an exact query matches: the name, lowercased. */
+  /** What an exact query matches: the name, folded (lib/fold.ts). */
   key: string;
-  /** Lowercased text the query is matched against: name, state name and code, seat. */
+  /** Folded text the query is matched against: name, state name and code, seat. */
   haystack: string;
   href: string;
   external: boolean;
@@ -165,15 +166,17 @@ export function memberHits(seats: MapSeat[]): MemberHit[] {
     .map((s) => ({
       name: s.name,
       detail: `${PARTY_WORD[s.party]} · ${s.chamber === 'senate' ? `${s.stateName} senator` : s.shortLabel}`,
-      key: s.name.toLowerCase(),
-      haystack: `${s.name} ${s.stateName} ${s.state} ${s.shortLabel} ${s.chamber === 'senate' ? 'senator' : 'representative'}`.toLowerCase(),
+      key: fold(s.name),
+      haystack: fold(
+        `${s.name} ${s.stateName} ${s.state} ${s.shortLabel} ${s.chamber === 'senate' ? 'senator' : 'representative'}`,
+      ),
       href: s.href,
       external: s.external,
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-const compactLabel = (text: string) => text.toLowerCase().replace(/[.\s]/g, '');
+const compactLabel = (text: string) => fold(text).replace(/[.\s]/g, '');
 
 /** What /search/bills.json carries per bill; the browser adds the search keys (billHits) so the
  *  file does not ship every title twice. */
@@ -195,7 +198,7 @@ export function billHits(entries: BillEntry[]): BillHit[] {
   return entries.map((b) => ({
     ...b,
     key: compactLabel(b.label),
-    haystack: `${b.label} ${compactLabel(b.label)} ${b.title}`.toLowerCase(),
+    haystack: fold(`${b.label} ${compactLabel(b.label)} ${b.title}`),
   }));
 }
 
@@ -206,7 +209,7 @@ export function search<T extends { key: string; haystack: string }>(
   query: string,
   limit = 8,
 ): T[] {
-  const words = query.toLowerCase().replace(/[.,]/g, ' ').split(/\s+/).filter(Boolean);
+  const words = fold(query).replace(/[.,]/g, ' ').split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
   const compact = compactLabel(query);
   const long = words.filter((w) => w.length > 1);

@@ -107,7 +107,7 @@ export function BillActions({ groups, meta }: { groups: ActionGroup[]; meta: str
       )}
       {visible.map((group) => (
         <div key={group.date}>
-          <div className="sticky top-0 z-10 px-[18px] py-2.5 bg-canvas border-b border-ruleSoft text-label uppercase text-ink2 tnum">
+          <div className="sticky top-[var(--header-h)] z-10 px-[18px] py-2.5 bg-canvas border-b border-ruleSoft text-label uppercase text-ink2 tnum">
             {group.date}
           </div>
           {group.items.map((item, i) => (

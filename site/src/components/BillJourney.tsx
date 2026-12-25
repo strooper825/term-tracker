@@ -100,7 +100,7 @@ export function JourneyStepper({
           Journey
         </h2>
         <span className="text-meta text-ink2">
-          Recorded roll calls and enactment actions
+          Recorded votes and actions
           {durationDays !== null && ` · ${formatNumber(durationDays)} days`}
         </span>
       </div>

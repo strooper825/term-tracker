@@ -114,6 +114,8 @@ function chamberBar(c: ChamberComposition): ChamberBar {
   const name = c.chamber === 'house' ? 'House' : 'Senate';
   const party: Party | null =
     c.majority_party === 'republican' || c.majority_party === 'democratic' ? c.majority_party : null;
+  // half the seats is enough only for the Vice President's party (ADR 0014), so the text says so
+  const byTiebreak = c.majority_threshold * 2 === c.seats;
   const rep = caucusSide(c, 'republican', c.republican_caucus);
   const dem = caucusSide(c, 'democratic', c.democratic_caucus);
   const repShort = caucusSide(c, 'republican', c.republican_caucus, true);
@@ -130,8 +132,10 @@ function chamberBar(c: ChamberComposition): ChamberBar {
     controlParty: party,
     detail: party === 'republican' ? `${rep} · ${demShort}` : party === 'democratic' ? `${dem} · ${repShort}` : `${rep} · ${demShort}`,
     majorityPct: c.majority_pct,
-    majorityLabel: `${c.majority_threshold} seats for a majority`,
-    ariaLabel: `${name} composition: ${c.groups.map((g) => `${g.label} ${g.seats}`).join(', ')}. ${c.majority_threshold} seats are needed for a majority.`,
+    majorityLabel: byTiebreak
+      ? `${c.majority_threshold} seats for control with the Vice President`
+      : `${c.majority_threshold} seats for a majority`,
+    ariaLabel: `${name} composition: ${c.groups.map((g) => `${g.label} ${g.seats}`).join(', ')}. ${c.majority_threshold} seats are needed for ${byTiebreak ? 'control with the Vice President' : 'a majority'}.`,
     segments: c.groups.map(segment),
   };
 }

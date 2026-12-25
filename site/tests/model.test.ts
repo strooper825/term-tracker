@@ -153,7 +153,7 @@ describe('stats and term', () => {
     });
     expect(record.stats.find((r) => r.label === 'Not voting')?.value).toBe('14');
     expect(record.stats.find((r) => r.label === 'Missed votes')?.value).toBe('1.57%');
-    expect(record.stats.at(-1)?.value).toBe('99.77%'); // party_unity_pct, the plan definition
+    expect(record.stats).toHaveLength(3); // party unity is in the header only
     expect(record.history.map((r) => r.value)).toEqual([
       'House · 2013–2015',
       'Senate · 2015–2021',
@@ -212,8 +212,6 @@ describe('key dates, election, index', () => {
       daysAway: 51,
       kind: 'General election day',
       onBallot: true,
-      opponent: null,
-      rating: null,
     });
     expect(buildElection([], STEIL, TODAY)).toBeNull();
     expect(formatDate('2026-11-03')).toBe('Nov 3, 2026');

@@ -758,6 +758,7 @@ export interface BillRollCall {
 export type JourneyStatus =
   | 'complete'
   | 'passed'
+  | 'passed_no_roll_call'
   | 'failed'
   | 'vetoed'
   | 'no_roll_call'

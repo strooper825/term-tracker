@@ -3,9 +3,18 @@
 @tailwind utilities;
 
 html {
+  /* the sticky header's height; HeaderHeight.tsx keeps it exact */
+  --header-h: 90px;
+  scroll-padding-top: var(--header-h);
   background: #f6f5f2;
   color: #1a1a19;
   -webkit-font-smoothing: antialiased;
+}
+
+@media (min-width: 768px) {
+  html {
+    --header-h: 98px;
+  }
 }
 
 a {

@@ -673,14 +673,14 @@ models:
     description: >
       One row per stage of a bill's vote journey: Introduced, the chamber votes (origin first),
       To President, Became law, each read from a passage roll call or a Library of Congress
-      late-stage action code. Not a bill status (ADR 0003, ADR 0009).
+      action code. Not a bill status (ADR 0003, ADR 0009).
     columns:
       - name: stage_key
         tests:
           - accepted_values: { arguments: { values: ["introduced", "house_vote", "senate_vote", "to_president", "became_law"] } }
       - name: status
         tests:
-          - accepted_values: { arguments: { values: ["complete", "passed", "failed", "vetoed", "no_roll_call", "not_recorded", "pending"] } }
+          - accepted_values: { arguments: { values: ["complete", "passed", "passed_no_roll_call", "failed", "vetoed", "no_roll_call", "not_recorded", "pending"] } }
       - name: stage_label
         tests: [not_null]
       - name: status_label
