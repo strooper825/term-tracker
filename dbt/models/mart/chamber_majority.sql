@@ -4,7 +4,7 @@
 -- 100), and does not move while seats are vacant. The Senate is the exception (ADR 0014): the Vice
 -- President votes only to break a tie, so the party that holds the office controls the chamber
 -- with half the seats (50) while the other party needs 51. The Vice President's party is the dbt
--- var senate_vp_party, hand-maintained beside the composition seed.
+-- var senate_vp_party, which is maintained by hand.
 {% set threshold %}
     case
         when chamber = 'senate'
@@ -20,16 +20,16 @@ with seated as (
     select
         chamber,
         sum(seats) as chamber_seats,
-        sum(seats) filter (where party_group <> 'vacant') as seated,
+        coalesce(sum(seats) filter (where party_group <> 'vacant'), 0) as seated,
         sum(seats) filter (where party_group = 'vacant') as vacant,
-        sum(seats) filter (
+        coalesce(sum(seats) filter (
             where party_group = 'republican'
                 or (party_group = 'independent' and caucus_with = 'republican')
-        ) as republican_caucus,
-        sum(seats) filter (
+        ), 0) as republican_caucus,
+        coalesce(sum(seats) filter (
             where party_group = 'democratic'
                 or (party_group = 'independent' and caucus_with = 'democratic')
-        ) as democratic_caucus,
+        ), 0) as democratic_caucus,
         max(source_url) as source_url,
         max(fetched_at) as fetched_at,
         max(as_of) as as_of
@@ -51,8 +51,8 @@ select
     case when chamber = 'senate' then upper(left('{{ var("senate_vp_party") }}', 1)) end as tiebreak_letter,
     -- where the majority line falls along the bar, as a share of the chamber's seats
     round(100.0 * ({{ threshold }}) / chamber_seats, 2) as majority_pct,
-    coalesce(republican_caucus, 0) as republican_caucus,
-    coalesce(democratic_caucus, 0) as democratic_caucus,
+    republican_caucus,
+    democratic_caucus,
     case
         when republican_caucus > democratic_caucus then 'republican'
         when democratic_caucus > republican_caucus then 'democratic'
@@ -61,8 +61,8 @@ select
         when republican_caucus > democratic_caucus then 'R'
         when democratic_caucus > republican_caucus then 'D'
     end as majority_letter,
-    abs(coalesce(republican_caucus, 0) - coalesce(democratic_caucus, 0)) as majority_margin,
-    'clerk_house_senate_gov' as source,
+    abs(republican_caucus - democratic_caucus) as majority_margin,
+    'legislators' as source,
     source_url,
     fetched_at,
     as_of

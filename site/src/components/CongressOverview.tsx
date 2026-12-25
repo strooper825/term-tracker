@@ -73,7 +73,7 @@ function ChamberBarBlock({ bar }: { bar: ChamberBar }) {
         >
           {bar.segments.map((seg) => (
             <div
-              key={seg.key}
+              key={seg.legend}
               title={seg.title}
               data-segment={seg.key}
               className="h-full flex-none flex items-center text-base font-semibold text-white tnum overflow-hidden whitespace-nowrap"
@@ -88,7 +88,7 @@ function ChamberBarBlock({ bar }: { bar: ChamberBar }) {
       </div>
       <ul className="m-0 p-0 list-none flex flex-wrap gap-x-5 gap-y-1.5">
         {bar.segments.map((seg) => (
-          <li key={seg.key} className="flex items-center gap-1.5 text-meta text-ink2 tnum">
+          <li key={seg.legend} className="flex items-center gap-1.5 text-meta text-ink2 tnum">
             <LegendSwatch style={fillOf(seg)} />
             {seg.legend}
           </li>
@@ -113,22 +113,17 @@ function CompositionCard({ model }: { model: CongressModel }) {
         </div>
         <span className="text-meta text-ink2">
           Source:{' '}
-          {composition.sources.map((s, i) => (
-            <span key={s.href}>
-              {i > 0 && ' / '}
-              <a
-                href={s.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline decoration-rule underline-offset-2"
-              >
-                {s.label}
-                <span aria-hidden> ↗</span>
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            </span>
-          ))}{' '}
-          · as of {composition.asOf} · updated manually
+          <a
+            href={composition.source.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline decoration-rule underline-offset-2"
+          >
+            {composition.source.label}
+            <span aria-hidden> ↗</span>
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>{' '}
+          · as of {composition.asOf}
         </span>
       </div>
       <div className="px-[18px] py-5 flex flex-col gap-8">

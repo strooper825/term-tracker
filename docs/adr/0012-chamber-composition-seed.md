@@ -1,7 +1,7 @@
 # 0012. Chamber composition is a hand-maintained seed, cross-checked against congress-legislators
 
 Date: 2026-09-19
-Status: Accepted
+Status: Accepted; the seed is replaced by ADR 0036
 
 ## Context
 

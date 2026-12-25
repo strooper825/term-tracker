@@ -45,10 +45,6 @@ vars:
   key_dates_fetched_at: "2026-09-12"
   # Provenance for seeds/statement_sources.csv (ADR 0015): the day the press URLs and feeds were checked.
   statement_sources_checked_at: "2026-09-19"
-  # Provenance for seeds/composition_seats.csv (ADR 0012): the day the counts were checked.
-  composition_as_of: "2026-09-19"
-  composition_house_source_url: "https://clerk.house.gov/Members"
-  composition_senate_source_url: "https://www.senate.gov/senators/"
   # The day the States section describes (ADR 0035, macro states_as_of): empty for today. The
   # January archive sets it to 2026-11-02, the day before the 2026 elections, so the archived
   # site shows the legislatures that served alongside the 119th Congress

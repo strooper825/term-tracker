@@ -1,6 +1,6 @@
--- The seeded party groups must add up to the chamber (435 House, 100 Senate) and the mart must
--- carry both chambers. A seed that does not add up is a typing error, so this fails the build
--- (ADR 0012); drift against congress-legislators only warns.
+-- The party groups must add up to the chamber (435 House, 100 Senate) and the mart must carry
+-- both chambers. They stop adding up only if the source lists more members than a chamber has
+-- seats, which is wrong whatever else is true, so this fails the build (ADR 0036).
 select chamber, chamber_seats, 'seats do not add up to the chamber' as problem
 from {{ ref('chamber_majority') }}
 where (chamber = 'house' and chamber_seats <> 435)

@@ -18,19 +18,16 @@ describe('congress overview: given these mart rows, this text renders', () => {
     expect(screen.getByText('Seated 533 of 535 · 2 vacancies')).toBeInTheDocument();
   });
 
-  it('composition header cites the sources, the as-of date, and that it is manual', () => {
+  it('composition header cites the source and the day it was read, and nothing says manual', () => {
     page();
     const card = screen.getByRole('region', { name: 'Chamber composition' });
     expect(within(card).getByText('All 535 seats')).toBeInTheDocument();
-    expect(within(card).getByRole('link', { name: /Clerk of the House/ })).toHaveAttribute(
+    expect(within(card).getByRole('link', { name: /congress-legislators/ })).toHaveAttribute(
       'href',
-      'https://clerk.house.gov/Members',
+      'https://github.com/unitedstates/congress-legislators',
     );
-    expect(within(card).getByRole('link', { name: /Senate\.gov/ })).toHaveAttribute(
-      'href',
-      'https://www.senate.gov/senators/',
-    );
-    expect(card).toHaveTextContent('as of Sep 19, 2026 · updated manually');
+    expect(card).toHaveTextContent('as of Sep 19, 2026');
+    expect(document.body).not.toHaveTextContent(/manual|hand-maintained/);
   });
 
   it('says in words which party controls each chamber, and by how many seats', () => {
@@ -255,7 +252,7 @@ describe('congress overview: given these mart rows, this text renders', () => {
     page();
     expect(
       screen.getByText(
-        /Composition figures hand-maintained, as of Sep 19, 2026 · bill and vote figures from the Congress\.gov API and Senate\.gov roll calls, refreshed nightly/,
+        /Seat counts from congress-legislators · bill and vote figures from the Congress\.gov API and Senate\.gov roll calls, refreshed nightly/,
       ),
     ).toBeInTheDocument();
     // the header's Congress menu is the current section; the footer links the overview

@@ -171,3 +171,49 @@ unit_tests:
         - {bioguide_id: PROBED001, mode: link, link_kind: press_page, label: probed.senate.gov, press_url: "https://www.probed.senate.gov/newsroom/press-releases", source: press_page}
         - {bioguide_id: REFUSED01, mode: link, link_kind: official_website, label: refused.senate.gov, press_url: "https://www.refused.senate.gov", source: official_website}
         - {bioguide_id: NOPRESS01, mode: link, link_kind: official_website, label: nopress.house.gov, press_url: "https://nopress.house.gov/", source: official_website}
+
+  # ADR 0036: the seats on the homepage map, counted. The fixture database holds a handful of
+  # members, so the delegates, the caucuses and the vacancies are built here.
+  - name: chamber_composition_counts_the_seats_held
+    model: chamber_composition
+    given:
+      - input: ref('seat')
+        rows:
+          - {chamber: house, state_abbr: WI, party: Republican, caucus: null, fetched_at: "2026-12-24 12:59:00+00"}
+          - {chamber: house, state_abbr: TX, party: Republican, caucus: null, fetched_at: "2026-12-24 12:59:00+00"}
+          - {chamber: house, state_abbr: NY, party: Democrat, caucus: null, fetched_at: "2026-12-24 12:59:00+00"}
+          - {chamber: house, state_abbr: CA, party: Independent, caucus: Republican, fetched_at: "2026-12-24 12:59:00+00"}
+          - {chamber: house, state_abbr: DC, party: Democrat, caucus: null, fetched_at: "2026-12-24 12:59:00+00"}
+          - {chamber: house, state_abbr: PR, party: Democrat, caucus: null, fetched_at: "2026-12-24 12:59:00+00"}
+          - {chamber: senate, state_abbr: VT, party: Independent, caucus: Democrat, fetched_at: "2026-12-24 12:59:00+00"}
+          - {chamber: senate, state_abbr: ME, party: Independent, caucus: Democrat, fetched_at: "2026-12-24 12:59:00+00"}
+          - {chamber: senate, state_abbr: AK, party: Independent, caucus: null, fetched_at: "2026-12-24 12:59:00+00"}
+    expect:
+      rows:
+        - {chamber: house, party_group: republican, caucus_with: null, seats: 2, as_of: "2026-12-24"}
+        - {chamber: house, party_group: democratic, caucus_with: null, seats: 1, as_of: "2026-12-24"}
+        - {chamber: house, party_group: independent, caucus_with: republican, seats: 1, as_of: "2026-12-24"}
+        - {chamber: house, party_group: vacant, caucus_with: null, seats: 431, as_of: "2026-12-24"}
+        - {chamber: senate, party_group: independent, caucus_with: democratic, seats: 2, as_of: "2026-12-24"}
+        - {chamber: senate, party_group: independent, caucus_with: null, seats: 1, as_of: "2026-12-24"}
+        - {chamber: senate, party_group: vacant, caucus_with: null, seats: 97, as_of: "2026-12-24"}
+
+  # The two chambers as they stood on 2026-12-24.
+  - name: chamber_majority_counts_independents_with_their_caucus
+    model: chamber_majority
+    overrides:
+      vars: {senate_vp_party: republican}
+    given:
+      - input: ref('chamber_composition')
+        rows:
+          - {chamber: house, party_group: republican, seats: 217, caucus_with: null}
+          - {chamber: house, party_group: democratic, seats: 213, caucus_with: null}
+          - {chamber: house, party_group: independent, seats: 1, caucus_with: republican}
+          - {chamber: house, party_group: vacant, seats: 4, caucus_with: null}
+          - {chamber: senate, party_group: republican, seats: 52, caucus_with: null}
+          - {chamber: senate, party_group: democratic, seats: 46, caucus_with: null}
+          - {chamber: senate, party_group: independent, seats: 2, caucus_with: democratic}
+    expect:
+      rows:
+        - {chamber: house, seated: 431, vacant: 4, congress_seated: 531, congress_vacant: 4, majority_threshold: 218, republican_caucus: 218, democratic_caucus: 213, majority_party: republican, majority_margin: 5}
+        - {chamber: senate, seated: 100, vacant: 0, congress_seated: 531, congress_vacant: 4, majority_threshold: 50, republican_caucus: 52, democratic_caucus: 48, majority_party: republican, majority_margin: 4}

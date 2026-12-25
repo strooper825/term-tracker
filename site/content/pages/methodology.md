@@ -22,7 +22,7 @@ The data is reloaded every night. When a source is temporarily unavailable, the 
 
 ## Entered by hand
 
-A few things have no machine-readable source and are maintained by hand: the party breakdown of each chamber on the Congress overview (no source lists vacancies), a few key dates such as election day, each state's supermajority threshold, the state chambers run by a cross-party coalition, and Nebraska senators' party registration.
+A few things have no machine-readable source and are maintained by hand: the Vice President's party, which decides who controls an evenly split Senate, a few key dates such as election day, each state's supermajority threshold, the state chambers run by a cross-party coalition, and Nebraska senators' party registration.
 
 ## Full technical documentation
 
