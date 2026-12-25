@@ -70,7 +70,8 @@ so the archive should be built from the last nightly that ran before that happen
    long as any tracked member has no term in the new Congress, and a failed build does not
    deploy, so the live site keeps showing the last 119th build until it passes. If it names
    members who were sworn in, congress-legislators has not recorded them yet: wait for the next
-   nightly. If it names someone who left Congress, the roster is wrong: fix the seed.
+   nightly. `assert_few_seats_vacant` holds it the same way while more than 10 seats have no
+   recorded holder (ADR 0038). If it names someone who left Congress, the roster is wrong: fix the seed.
 8. **Check the first 120th deploy:** the header says 120th, the footer links to the archive,
    members show zero or few votes, and `/bills/0/none/0` or real bill pages exist.
 
