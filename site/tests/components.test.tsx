@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { MemberDashboard } from '@/components/MemberDashboard';
 import { MembersIndex } from '@/components/MembersIndex';
 import { RollCallVotes } from '@/components/RollCallVotes';
@@ -23,7 +23,7 @@ import {
   policyAreaTotals,
   buildVoteRows,
 } from '@/lib/model';
-import { KeyDatesCard } from '@/components/SideCards';
+import { KeyDatesCard, NextElectionCard } from '@/components/SideCards';
 import type { StockTradesResponse } from '@/lib/types';
 import {
   ANNUAL_NONE,
@@ -130,7 +130,7 @@ describe('member dashboard: given these mart rows, this text renders', () => {
     expect(within(election).getByText('General election day')).toBeInTheDocument();
     expect(within(election).getByText(/51 days away/)).toBeInTheDocument();
     expect(within(election).getByText('On the ballot')).toBeInTheDocument();
-    expect(within(election).getAllByText('Not yet available')).toHaveLength(2); // opponent, rating
+    expect(within(election).queryByText('Not yet available')).not.toBeInTheDocument();
     const keyDates = screen.getByText('Key dates').closest('section')!;
     expect(within(keyDates).getByText('Nov 3, 2026')).toBeInTheDocument();
     expect(screen.getByText('House Committee on House Administration')).toBeInTheDocument();
@@ -376,10 +376,10 @@ describe('member tabs', () => {
     expect(screen.getByRole('tab', { name: /Constituency/ })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('the tab bar sticks to the top and never scrolls vertically', () => {
+  it('the tab bar sticks below the site header and never scrolls vertically', () => {
     render(dashboard());
     const bar = screen.getByRole('tablist');
-    expect(bar).toHaveClass('sticky', 'top-0', 'overflow-x-auto', 'overflow-y-hidden');
+    expect(bar).toHaveClass('sticky', 'top-[var(--header-h)]', 'overflow-x-auto', 'overflow-y-hidden');
     expect(screen.getAllByRole('tabpanel', { hidden: true })[0]).toHaveAttribute('tabindex', '0');
   });
 
@@ -531,6 +531,8 @@ describe('member dashboard: public statements tab', () => {
 });
 
 describe('members index', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'));
+
   const rows = [buildIndexRow(STEIL_LIST, STEIL), buildIndexRow(COTTON_LIST, COTTON)];
 
   it('cards link to dashboards and show attendance, sponsored, unity', () => {
@@ -584,6 +586,60 @@ describe('members index', () => {
     fireEvent.click(screen.getByRole('button', { name: /Democratic/ }));
     expect(screen.getByText('1 of 4 members')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Sen\. Bernard Sanders/ })).toBeInTheDocument();
+  });
+});
+
+describe('members index: long lists', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'));
+  const base = buildIndexRow(STEIL_LIST, STEIL);
+  const many = Array.from({ length: 70 }, (_, i) => ({
+    ...base,
+    bioguideId: `X${i}`,
+    name: i === 69 ? 'Rep. Nydia Velázquez' : `Rep. Member ${i}`,
+    lastName: `L${String(i).padStart(2, '0')}`,
+  }));
+  const cards = () => screen.queryAllByRole('link', { name: /^Rep\./ });
+
+  it('shows 30 at a time and starts again when the list changes', () => {
+    render(<MembersIndex members={many} congressLabel="119th Congress" />);
+    expect(cards()).toHaveLength(30);
+    fireEvent.click(screen.getByRole('button', { name: 'Show 30 more' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show 10 more' }));
+    expect(cards()).toHaveLength(70);
+    expect(screen.queryByRole('button', { name: /^Show/ })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'State' } });
+    expect(cards()).toHaveLength(30);
+  });
+
+  it('finds an accented name typed without the accent, and keeps the search in the address', () => {
+    const { unmount } = render(<MembersIndex members={many} congressLabel="119th Congress" />);
+    fireEvent.change(screen.getByLabelText('Search members'), { target: { value: 'velazquez' } });
+    expect(cards()).toHaveLength(1);
+    expect(window.location.search).toContain('q=velazquez');
+    unmount();
+    render(<MembersIndex members={many} congressLabel="119th Congress" />);
+    expect(screen.getByLabelText('Search members')).toHaveValue('velazquez');
+    expect(cards()).toHaveLength(1);
+  });
+
+  it('shows initials when neither photo loads', () => {
+    render(<MembersIndex members={[{ ...base, name: 'Rep. Donald S. Beyer, Jr.' }]} congressLabel="119th Congress" />);
+    const photo = () => document.querySelector('a img') as HTMLImageElement;
+    expect(photo()).toHaveAttribute('loading', 'lazy');
+    fireEvent.error(photo());
+    fireEvent.error(photo());
+    expect(photo()).toBeNull();
+    expect(screen.getByText('DB')).toBeInTheDocument();
+  });
+});
+
+describe('next election card', () => {
+  it('drops "On the ballot" once the election has passed', () => {
+    const election = buildElection(STEIL_KEY_DATES, STEIL, new Date(Date.UTC(2026, 11, 25)));
+    render(<NextElectionCard election={election} />);
+    expect(screen.getByRole('heading', { name: 'Latest election' })).toBeInTheDocument();
+    expect(screen.getByText(/days ago/)).toBeInTheDocument();
+    expect(screen.queryByText('On the ballot')).not.toBeInTheDocument();
   });
 });
 

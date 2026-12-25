@@ -83,16 +83,12 @@ export function KeyDatesCard({ dates }: { dates: KeyDateRow[] }) {
 }
 
 export function NextElectionCard({ election }: { election: ElectionModel | null }) {
-  const row = (label: string, value: string | null) => (
-    <div className="flex justify-between gap-3 text-meta border-t border-rule pt-2.5">
-      <span className="text-ink2">{label}</span>
-      <span className={value ? 'text-ink2' : 'text-ink2'}>{value || 'Not yet available'}</span>
-    </div>
-  );
   return (
     <section className="border border-rule rounded-card bg-card px-[18px] pt-4 pb-[18px]">
       <div className="flex items-baseline justify-between gap-3 mb-3">
-        <h2 className="text-heading font-semibold text-ink m-0">Next election</h2>
+        <h2 className="text-heading font-semibold text-ink m-0">
+          {election && election.daysAway < 0 ? 'Latest election' : 'Next election'}
+        </h2>
         {election && election.daysAway >= 0 && (
           <span className="text-meta text-ink2 tnum">
             {election.daysAway} days away
@@ -108,7 +104,7 @@ export function NextElectionCard({ election }: { election: ElectionModel | null 
             {election.kind}
             {election.daysAway < 0 && ` · ${-election.daysAway} days ago`}
           </div>
-          {election.onBallot && (
+          {election.onBallot && election.daysAway >= 0 && (
             <div className="mt-3 inline-flex items-center text-label uppercase font-semibold text-white bg-navy rounded-chip px-2 py-[5px]">
               On the ballot
             </div>
@@ -117,10 +113,6 @@ export function NextElectionCard({ election }: { election: ElectionModel | null 
       ) : (
         <div className="text-body text-ink2">Not yet available</div>
       )}
-      <div className="mt-4 flex flex-col gap-2.5">
-        {row('Opponent', election?.opponent ?? null)}
-        {row('Race rating', election?.rating ?? null)}
-      </div>
     </section>
   );
 }

@@ -579,6 +579,13 @@ export function initials(name: string): string {
   return (words[0][0] + (last[0] ?? '')).toUpperCase();
 }
 
+/** The same for a member of Congress, whose name may open with a title or end with a suffix:
+ *  "Rep. Donald S. Beyer, Jr." is DB. */
+export const memberInitials = (name: string): string => initials(name.replace(/^(Rep|Sen)\. /, '').replace(/,.*$/, ''));
+
+/** Cards a roster page shows at first, and adds with each "Show more". */
+export const ROSTER_PAGE = 30;
+
 /** "District 7" for a numbered district, the name as written otherwise ("2nd Berkshire", "Ward 1"). */
 export function districtName(district: string): string {
   return /^\d+[A-Z]?$/i.test(district) ? `District ${district}` : district;

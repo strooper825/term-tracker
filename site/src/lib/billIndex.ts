@@ -1,5 +1,6 @@
 /** The /bills browse page (ADR 0025): the compact list it downloads, and the filtering, search
  *  and ordering it does in the browser. Pure functions, for the build, the page and tests. */
+import { fold } from './fold';
 import type { BillIndexItem } from './types';
 
 /** One bill as the browse files carry it: a short array, because there are about 27,000. */
@@ -68,7 +69,7 @@ export interface Bill {
   /** The site's own page when it has one, else the bill on Congress.gov. */
   href: string;
   external: boolean;
-  /** Lower-cased words a search is matched against. */
+  /** Folded words a search is matched against. */
   haystack: string;
 }
 
@@ -86,7 +87,7 @@ export function congressGovUrl(congress: number, type: string, number: string): 
   return `https://www.congress.gov/${kind}/${ordinal(congress)}-congress/${SLUG[type] ?? type}/${number}`;
 }
 
-const compact = (text: string) => text.toLowerCase().replace(/[.\s]/g, '');
+const compact = (text: string) => fold(text).replace(/[.\s]/g, '');
 
 export function toBill(row: BillRow, congress: number): Bill {
   const [type, number, label, title, topic, moved, action, sponsor, party, state, cosponsors, stage, flags] = row;
@@ -100,7 +101,7 @@ export function toBill(row: BillRow, congress: number): Bill {
     href: page ? `/bills/${congress}/${type}/${number}` : congressGovUrl(congress, type, number),
     external: !page,
     // "H.R. 1234", "hr1234" and "hr 1234" all find it
-    haystack: `${label} ${compact(label)} ${type} ${number} ${title} ${sponsor}`.toLowerCase(),
+    haystack: fold(`${label} ${compact(label)} ${type} ${number} ${title} ${sponsor}`),
   };
 }
 
@@ -140,7 +141,7 @@ export const recentIsEnough = (f: Filters) => f.when !== 'all' && !f.q.trim();
 
 /** Everything but the stage filter, so the stage buttons can show what each would give. */
 export function matchExceptStage(bills: Bill[], f: Filters, today: Date): Bill[] {
-  const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = fold(f.q).split(/\s+/).filter(Boolean);
   const squeezed = compact(f.q);
   // a search looks across the whole Congress, whatever the time filter says
   const [from, to] = words.length ? ['', '9999-12-31'] : windowOf(f.when, today);

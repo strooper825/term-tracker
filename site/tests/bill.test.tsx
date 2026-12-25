@@ -49,6 +49,26 @@ describe('summary HTML is sanitised before it reaches the page', () => {
     expect(sanitizeSummaryHtml('a<BR/>b')).toBe('a<br>b');
     expect(sanitizeSummaryHtml('<P>x</P>')).toBe('<p>x</p>');
   });
+
+  it('never lets a removed tag join the text around it into a new one', () => {
+    for (const payload of [
+      '<<a>img src=x onerror=alert(1)>',
+      '<<a>script>alert(1)<<a>/script>',
+      '<<!-- -->img src=x onerror=alert(1)>',
+      '<scr<script></script>ipt>alert(1)</script>',
+      '<img src=x onerror=alert(1) ',
+      '<p <img src=x onerror=alert(1)>',
+    ]) {
+      const box = document.createElement('div');
+      box.innerHTML = `${sanitizeSummaryHtml(payload)}<p>after</p>`;
+      expect(box.querySelectorAll('img, script, a'), payload).toHaveLength(0);
+      expect(Array.from(box.querySelectorAll('*')).every((el) => el.attributes.length === 0)).toBe(true);
+    }
+  });
+
+  it('keeps a loose angle bracket as text', () => {
+    expect(sanitizeSummaryHtml('income < $5 and > $1')).toBe('income &lt; $5 and &gt; $1');
+  });
 });
 
 describe('bill page model', () => {
@@ -201,6 +221,11 @@ describe('bill page model', () => {
       { ...LAW_JOURNEY[2], status: 'no_roll_call', status_label: 'No roll call vote', date: null, vote: null },
     ]);
     expect(noRollCall[0]).toMatchObject({ statusLabel: 'No roll call vote', tone: 'neutral', vote: null });
+
+    const voice = buildJourney([
+      { ...LAW_JOURNEY[2], status: 'passed_no_roll_call', status_label: 'Passed, no roll call', detail: null, vote: null },
+    ]);
+    expect(voice[0]).toMatchObject({ statusLabel: 'Passed, no roll call', tone: 'done', detail: null, vote: null });
   });
 
   it('explains an absent summary rather than showing an empty box', () => {

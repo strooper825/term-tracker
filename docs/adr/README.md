@@ -41,6 +41,7 @@ also recorded here once made.
 - [0034. Build the site from a mart snapshot, not from Neon](0034-build-the-site-from-a-mart-snapshot.md)
 - [0035. The States section: who controls each state government](0035-states-section.md)
 - [0036. Chamber composition is counted from the seats on the homepage map](0036-count-the-chambers-from-the-map.md)
+- [0037. Security fixes before launch](0037-security-before-launch.md)
 - [0038. Failures reach the owner, and a short member list holds the update](0038-alerts-reach-the-owner.md)
 
 ## Format

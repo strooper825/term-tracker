@@ -65,7 +65,7 @@ describe('congress overview: given these mart rows, this text renders', () => {
     expect(house.style.left).toBe('50.11%');
     expect(senate.style.left).toBe('50%');
     expect(house).toHaveTextContent('218 seats for a majority');
-    expect(senate).toHaveTextContent('50 seats for a majority');
+    expect(senate).toHaveTextContent('50 seats for control with the Vice President');
     expect(screen.getByText('435 seats')).toBeInTheDocument();
     expect(screen.getByText('100 seats · R Vice President breaks ties')).toBeInTheDocument();
   });

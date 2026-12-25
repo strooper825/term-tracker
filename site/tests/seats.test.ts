@@ -215,3 +215,15 @@ describe('search ignores one-letter words', () => {
     expect(search(hits, 'H.R. 1').map((h) => h.label)).toEqual(['H.R. 1', 'H.R. 12']);
   });
 });
+
+describe('accents', () => {
+  it('finds an accented name or title typed without the accent, and the other way round', () => {
+    const members = memberHits([
+      { name: 'Pablo José Hernández', stateName: 'Puerto Rico', state: 'PR', shortLabel: 'PR', chamber: 'house', party: 'D', href: '/m', external: false } as never,
+    ]);
+    expect(search(members, 'hernandez')).toHaveLength(1);
+    expect(search(members, 'Hernández')).toHaveLength(1);
+    const bills = billHits([{ label: 'H.R. 9', title: 'Peña Act', href: '/b' }]);
+    expect(search(bills, 'pena')).toHaveLength(1);
+  });
+});

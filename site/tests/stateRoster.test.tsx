@@ -159,4 +159,25 @@ describe('StateRoster', () => {
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'name' } });
     expect(Number(zed.style.order)).toBeLessThan(Number(amy.style.order));
   });
+
+  it('shows 30 at a time, and a link to a legislator further down opens the list to them', () => {
+    Element.prototype.scrollIntoView = () => {};
+    const many = Array.from({ length: 65 }, (_, i) =>
+      person({ person_id: `p${i}`, district: String(i + 1), name: i === 64 ? 'José Núñez' : `Member ${i + 1}` }),
+    );
+    const chamber = { ...ROSTER.chambers[0], legislators: many };
+    const page = <StateRoster roster={ROSTER} chamber={chamber} sourceDate={null} lastUpdated={null} />;
+    const visible = () => [...document.querySelectorAll<HTMLElement>('[data-search]')].filter((c) => c.style.display !== 'none').length;
+    const { unmount } = render(page);
+    expect(visible()).toBe(30);
+    fireEvent.click(screen.getByRole('button', { name: 'Show 30 more' }));
+    expect(visible()).toBe(60);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'nunez' } });
+    expect(visible()).toBe(1);
+    unmount();
+    window.location.hash = '65-jose-nunez';
+    render(page);
+    expect(document.getElementById('65-jose-nunez')!.style.display).toBe('');
+    window.location.hash = '';
+  });
 });

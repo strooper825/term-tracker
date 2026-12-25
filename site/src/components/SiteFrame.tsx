@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { ARCHIVE_BANNER, ARCHIVE_LINKS } from '@/lib/archive';
 import { loadArticles, loadSite } from '@/lib/content';
 import { ELECTION_LINKS } from '@/lib/sections';
+import { HeaderHeight } from './HeaderHeight';
 import { Logo } from './Logo';
 import { NavMenu } from './NavMenu';
 import { bannerExpired } from '@/lib/banner';
@@ -37,7 +38,7 @@ const hasArticles = () => loadArticles().length > 0;
 
 /** The permanent header: Support (once site.json has a Ko-fi address) and the wordmark on the
  *  first row, the sections on the second. It stays at the top of the window while the page scrolls. */
-export function SiteHeader({ active }: { active: NavKey }) {
+export function SiteHeader({ active }: { active?: NavKey }) {
   const tab = (key: NavKey, href: string, extra?: ReactNode) => (
     <a
       href={href}
@@ -52,8 +53,9 @@ export function SiteHeader({ active }: { active: NavKey }) {
   );
   return (
     <>
+      <HeaderHeight />
       {ARCHIVE_BANNER ? <ArchiveNotice banner={ARCHIVE_BANNER} /> : null}
-      <header className="sticky top-0 z-30 bg-sheet border-b border-rule">
+      <header data-site-header className="sticky top-0 z-30 bg-sheet border-b border-rule">
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 px-4 md:px-6 py-3 border-b border-ruleSoft">
           <div className="flex items-center">
             {loadSite().kofiUrl && (
@@ -90,6 +92,7 @@ export function SiteFooter({ lastUpdated }: { lastUpdated: string | null }) {
   const sections = [
     { label: 'Congress overview', href: '/congress' },
     { label: 'Members', href: '/members' },
+    { label: 'Bills', href: '/bills' },
     { label: 'Elections', href: ELECTION_LINKS[0].href },
     { label: 'States', href: '/states' },
     ...(hasArticles() ? [{ label: 'Articles', href: '/articles' }] : []),
@@ -171,7 +174,8 @@ export function PageShell({
   wide = false,
   children,
 }: {
-  active: NavKey;
+  /** Left out on a page that belongs to no section (not found). */
+  active?: NavKey;
   lastUpdated?: string | null;
   wide?: boolean;
   children: ReactNode;

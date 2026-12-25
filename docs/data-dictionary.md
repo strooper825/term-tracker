@@ -865,7 +865,7 @@ record.
 |---|---|
 | `stage_key`, `stage_label` | `introduced` Introduced, `house_vote` House vote, `senate_vote` Senate vote, `to_president` To President, `became_law` Became law |
 | `stage_order` | 1 is Introduced; chamber votes follow the chamber of origin (S. and S.J.Res.: Senate first). H.Res./S.Res. have one chamber stage; concurrent resolutions no President stages |
-| `status`, `status_label` | `complete` (Introduced; To President from action codes E20000, E30000, E40000; Became law from E40000 or type BecameLaw), `passed`/`failed` (latest passage roll call), `vetoed` (E30000 "Vetoed by President." and no law), `no_roll_call` (no passage roll call although a later stage is on record), `not_recorded` (To President with no action although Became law is on record), `pending` |
+| `status`, `status_label` | `complete` (Introduced; To President from action codes E20000, E30000, E40000; Became law from E40000 or type BecameLaw), `passed`/`failed` (latest passage roll call), `passed_no_roll_call` (action code 8000 or 17000 and no passing roll call), `vetoed` (E30000 "Vetoed by President." and no law), `no_roll_call` (no passage on record although a later stage is), `not_recorded` (To President with no action although Became law is on record), `pending` |
 | `event_date`, `detail` | Introduction date, roll-call date and published result, or the action date and text |
 | `vote_chamber`, `vote_session`, `vote_roll_number` | The passage roll call for a `passed` or `failed` stage |
 | `ends_journey` | A failed or vetoed stage with nothing recorded after it |

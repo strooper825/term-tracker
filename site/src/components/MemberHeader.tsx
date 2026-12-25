@@ -10,6 +10,7 @@ export function MemberHeader({ member }: { member: MemberHeaderModel }) {
       <MemberPhoto
         photoUrl={member.photoUrl}
         bioguideId={member.bioguideId}
+        name={member.name}
         className="w-16 h-16 rounded-full"
       />
       <div className="flex flex-col gap-[7px] min-w-0">

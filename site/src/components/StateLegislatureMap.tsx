@@ -79,10 +79,10 @@ export function districtLabel(districts: string[]): string {
   return /^\d+$/.test(name) ? `District ${name}` : name;
 }
 
-function Badge({ member }: { member: DistrictMember }) {
+function Badge({ member, className = 'max-w-[140px]' }: { member: DistrictMember; className?: string }) {
   return (
     <span
-      className="flex-none text-label font-semibold uppercase text-white px-[7px] py-0.5 rounded-chip max-w-[140px] truncate"
+      className={`flex-none text-label font-semibold uppercase text-white px-[7px] py-0.5 rounded-chip truncate ${className}`}
       style={{ background: groupFill(groupOf(member.party, member.partyLabel)) }}
     >
       {partyWord(member)}
@@ -92,21 +92,35 @@ function Badge({ member }: { member: DistrictMember }) {
 
 /** A member in the district card: links to their card on the chamber's roster page (contact
  *  details, service, committees) when the card is pinned. */
-function MemberRow({ member, href }: { member: DistrictMember; href: string | null }) {
+function MemberRow({
+  member,
+  href,
+  stack = false,
+}: {
+  member: DistrictMember;
+  href: string | null;
+  /** Under the name on a phone, where the list below the map has no room beside it. */
+  stack?: boolean;
+}) {
   const body = (
     <>
       <span className="flex-1 min-w-0 flex flex-col">
         <span className="text-[14px] font-semibold leading-snug">{member.name}</span>
         {href && <span className="text-meta text-ink2">Contact and committees →</span>}
       </span>
-      <Badge member={member} />
+      <Badge member={member} className={stack ? 'max-w-full md:max-w-[140px]' : undefined} />
     </>
   );
   if (!href) {
     return <span className="flex items-center gap-2.5 py-1.5 border-t border-ruleSoft">{body}</span>;
   }
   return (
-    <a href={href} className="flex items-center gap-2.5 py-1.5 border-t border-ruleSoft text-ink hover:bg-canvas">
+    <a
+      href={href}
+      className={`flex py-1.5 border-t border-ruleSoft text-ink hover:bg-canvas ${
+        stack ? 'flex-col items-start gap-1.5 md:flex-row md:items-center md:gap-2.5' : 'items-center gap-2.5'
+      }`}
+    >
       {body}
     </a>
   );
@@ -488,7 +502,7 @@ export function StateLegislatureMap({ abbr, chambers }: { abbr: string; chambers
           {[...new Set(shapeless.map((s) => s.note))].map((note) => (
             <div key={note} className="flex flex-col gap-1.5">
               <h3 className="m-0 text-[15px] font-semibold text-ink">{NOTE_HEADING[note] ?? 'Other seats'}</h3>
-              <ul className="m-0 p-0 list-none grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="m-0 p-0 list-none grid gap-x-6 md:grid-cols-2 lg:grid-cols-3">
                 {shapeless
                   .filter((s) => s.note === note)
                   .map((s) => (
@@ -502,6 +516,7 @@ export function StateLegislatureMap({ abbr, chambers }: { abbr: string; chambers
                         <MemberRow
                           key={m.name}
                           member={m}
+                          stack
                           href={rosterPath(
                             abbr,
                             (chambers.find((c) => c.chamber === s.chamber) ?? current).slug,

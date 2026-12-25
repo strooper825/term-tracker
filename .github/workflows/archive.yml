@@ -60,6 +60,8 @@ jobs:
     steps:
       - name: Dump raw, seed, meta and mart
         run: |
+          # This repository's logs are public: an error must not name the database (ADR 0037).
+          python3 -c 'import os; from urllib.parse import urlsplit as u; d = u(os.environ["DATABASE_URL"]); print("\n".join(f"::add-mask::{v}" for v in (d.hostname, d.username, d.password) if v))'
           # pg_dump must be at least the server's major version; the runner's default may be older.
           sudo apt-get install -y -qq postgresql-common > /dev/null
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y > /dev/null
