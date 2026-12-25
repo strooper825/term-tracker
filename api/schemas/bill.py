@@ -153,7 +153,14 @@ class BillRollCall(BaseModel):
 
 
 JourneyStatus = Literal[
-    "complete", "passed", "failed", "vetoed", "no_roll_call", "not_recorded", "pending"
+    "complete",
+    "passed",
+    "passed_no_roll_call",
+    "failed",
+    "vetoed",
+    "no_roll_call",
+    "not_recorded",
+    "pending",
 ]
 
 
@@ -193,7 +200,7 @@ class JourneyStage(BaseModel):
     label: str = Field(description='e.g. "House vote"')
     order: int = Field(description="1 is Introduced; chamber votes follow the chamber of origin")
     status: JourneyStatus = Field(description="What the record shows; see ADR 0009")
-    status_label: str = Field(description='e.g. "Passed", "No roll call vote", "Pending"')
+    status_label: str = Field(description='e.g. "Passed", "Passed, no roll call", "Pending"')
     date: dt.date | None
     detail: str | None = Field(description="Result or action text as published")
     ends_journey: bool = Field(description="A failed vote or veto with nothing recorded after it")

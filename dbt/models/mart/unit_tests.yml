@@ -79,6 +79,52 @@ unit_tests:
         - {bill_number: "7", passed_a_chamber: true, passed_both_chambers: true, became_law: false, vetoed: false, veto_overridden: false, outcome: adopted, public_law_number: null}
         - {bill_number: "8", passed_a_chamber: true, passed_both_chambers: true, became_law: false, vetoed: false, veto_overridden: false, outcome: pending, public_law_number: null}
 
+  # A chamber that passed a bill without a roll call reads passed, not pending (ADR 0009).
+  - name: bill_journey_passed_without_roll_call
+    model: bill_journey_stage
+    given:
+      - input: ref('bill')
+        rows:
+          - {congress: 119, bill_type: hr, bill_number: "1", kind: bill, introduced_date: "2025-01-03"}
+          - {congress: 119, bill_type: hr, bill_number: "2", kind: bill, introduced_date: "2025-01-03"}
+          - {congress: 119, bill_type: hr, bill_number: "3", kind: bill, introduced_date: "2025-01-03"}
+          - {congress: 119, bill_type: hr, bill_number: "4", kind: bill, introduced_date: "2025-01-03"}
+      - input: ref('bill_passage_vote')
+        rows:
+          - {congress: 119, bill_type: hr, bill_number: "2", chamber: house, session: 1, roll_number: 7, vote_date: "2025-02-01", result: Failed, passed: false, is_latest_in_chamber: true}
+          - {congress: 119, bill_type: hr, bill_number: "3", chamber: house, session: 1, roll_number: 8, vote_date: "2025-02-01", result: Failed, passed: false, is_latest_in_chamber: true}
+      - input: ref('bill_action')
+        format: sql
+        rows: |
+          select 119 as congress, 'hr' as bill_type, '1' as bill_number, '1000' as action_code, 'IntroReferral' as action_type, 'Introduced in House' as action_text, '2025-01-03'::date as action_date, 1 as action_seq
+      - input: ref('stg_bill_action_codes')
+        rows:
+          - {congress: 119, bill_type: hr, bill_number: "1", action_code: "8000", action_date: "2025-03-01"}
+          - {congress: 119, bill_type: hr, bill_number: "2", action_code: "8000", action_date: "2025-03-01"}
+          - {congress: 119, bill_type: hr, bill_number: "4", action_code: "17000", action_date: "2025-03-01"}
+    expect:
+      rows:
+        - {bill_number: "1", stage_key: introduced, status: complete, event_date: "2025-01-03", vote_roll_number: null, is_shown: true}
+        - {bill_number: "1", stage_key: house_vote, status: passed_no_roll_call, event_date: "2025-03-01", vote_roll_number: null, is_shown: true}
+        - {bill_number: "1", stage_key: senate_vote, status: pending, event_date: null, vote_roll_number: null, is_shown: true}
+        - {bill_number: "1", stage_key: to_president, status: pending, event_date: null, vote_roll_number: null, is_shown: true}
+        - {bill_number: "1", stage_key: became_law, status: pending, event_date: null, vote_roll_number: null, is_shown: true}
+        - {bill_number: "2", stage_key: introduced, status: complete, event_date: "2025-01-03", vote_roll_number: null, is_shown: true}
+        - {bill_number: "2", stage_key: house_vote, status: passed_no_roll_call, event_date: "2025-03-01", vote_roll_number: null, is_shown: true}
+        - {bill_number: "2", stage_key: senate_vote, status: pending, event_date: null, vote_roll_number: null, is_shown: true}
+        - {bill_number: "2", stage_key: to_president, status: pending, event_date: null, vote_roll_number: null, is_shown: true}
+        - {bill_number: "2", stage_key: became_law, status: pending, event_date: null, vote_roll_number: null, is_shown: true}
+        - {bill_number: "3", stage_key: introduced, status: complete, event_date: "2025-01-03", vote_roll_number: null, is_shown: true}
+        - {bill_number: "3", stage_key: house_vote, status: failed, event_date: "2025-02-01", vote_roll_number: 8, is_shown: true}
+        - {bill_number: "3", stage_key: senate_vote, status: pending, event_date: null, vote_roll_number: null, is_shown: false}
+        - {bill_number: "3", stage_key: to_president, status: pending, event_date: null, vote_roll_number: null, is_shown: false}
+        - {bill_number: "3", stage_key: became_law, status: pending, event_date: null, vote_roll_number: null, is_shown: false}
+        - {bill_number: "4", stage_key: introduced, status: complete, event_date: "2025-01-03", vote_roll_number: null, is_shown: true}
+        - {bill_number: "4", stage_key: house_vote, status: no_roll_call, event_date: null, vote_roll_number: null, is_shown: true}
+        - {bill_number: "4", stage_key: senate_vote, status: passed_no_roll_call, event_date: "2025-03-01", vote_roll_number: null, is_shown: true}
+        - {bill_number: "4", stage_key: to_president, status: pending, event_date: null, vote_roll_number: null, is_shown: true}
+        - {bill_number: "4", stage_key: became_law, status: pending, event_date: null, vote_roll_number: null, is_shown: true}
+
   # How far a bill got, read from its own action codes (ADR 0025), and what the browse page
   # hides until asked. Voice votes leave no roll call, so the stage must not depend on one.
   - name: bill_index_stage_and_minor

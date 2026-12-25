@@ -2,6 +2,7 @@
 // legislator with photo, party, district, how to reach them, the service Open States records, and
 // their committee seats. Server component; finding and sorting is the client RosterFilter, which
 // reorders these cards rather than re-rendering them.
+import { fold } from '@/lib/fold';
 import { formatDate } from '@/lib/format';
 import {
   addressLine,
@@ -11,6 +12,7 @@ import {
   groupName,
   groupOf,
   legislatorAnchor,
+  ROSTER_PAGE,
   rosterPath,
   socialLinks,
   termYears,
@@ -60,18 +62,30 @@ function Office({ label, office }: { label: string; office: StateOffice }) {
   );
 }
 
-function Card({ l, bicameral, archived }: { l: StateLegislatorProfile; bicameral: boolean; archived: boolean }) {
+function Card({
+  l,
+  bicameral,
+  archived,
+  folded,
+}: {
+  l: StateLegislatorProfile;
+  bicameral: boolean;
+  archived: boolean;
+  /** Past the first page: in the HTML, hidden until "Show more", a search or a link to it. */
+  folded: boolean;
+}) {
   const anchor = legislatorAnchor(l.district, l.name);
   const social = socialLinks(l.social);
   const party = partyWord(l);
-  const search = [l.name, districtName(l.district), party, ...l.committees.map((c) => c.name)].join(' ').toLowerCase();
+  const search = [l.name, districtName(l.district), party, ...l.committees.map((c) => c.name)].join(' ');
   const sortName = `${l.family_name ?? l.name} ${l.name}`.toLowerCase();
   return (
     <li
       id={anchor}
-      data-search={search}
+      data-search={fold(search)}
       data-name={sortName}
-      className="scroll-mt-20 border border-rule rounded-card bg-card px-4 py-4 flex flex-col gap-3 target:outline target:outline-2 target:outline-navy"
+      style={folded ? { display: 'none' } : undefined}
+      className="scroll-mt-4 border border-rule rounded-card bg-card px-4 py-4 flex flex-col gap-3 target:outline target:outline-2 target:outline-navy"
     >
       <div className="flex gap-3">
         <StateLegislatorPhoto src={l.image_url} name={l.name} />
@@ -219,12 +233,13 @@ export function StateRoster({ roster, chamber, sourceDate, lastUpdated }: StateR
 
       <main>
         <div className="px-4 md:px-7 pt-6 pb-7 bg-canvas flex flex-col gap-5">
-          <RosterFilter listId={listId} total={chamber.legislators.length} noun={plural} />
-          <ul id={listId} className="m-0 p-0 list-none grid gap-4 grid-cols-1 md:grid-cols-2 xl:grid-cols-3 items-start">
-            {chamber.legislators.map((l) => (
-              <Card key={l.person_id} l={l} bicameral={bicameral} archived={archived} />
-            ))}
-          </ul>
+          <RosterFilter listId={listId} total={chamber.legislators.length} noun={plural}>
+            <ul id={listId} className="m-0 p-0 list-none grid gap-4 grid-cols-1 md:grid-cols-2 xl:grid-cols-3 items-start">
+              {chamber.legislators.map((l, i) => (
+                <Card key={l.person_id} l={l} bicameral={bicameral} archived={archived} folded={i >= ROSTER_PAGE} />
+              ))}
+            </ul>
+          </RosterFilter>
         </div>
         <p className="px-7 pb-6 text-label uppercase text-ink2 m-0 leading-relaxed">
           Legislators, contact details{archived ? '' : ', committees'} and service: Open States (Plural

@@ -102,8 +102,6 @@ export interface ElectionModel {
   daysAway: number;
   kind: string;
   onBallot: boolean;
-  opponent: string | null;
-  rating: string | null;
 }
 
 export interface KeyDateRow {
@@ -481,7 +479,6 @@ export interface RecordModel {
 export function buildRecord(detail: MemberDetail): RecordModel {
   const v = detail.votes;
   const tracked = ordinal(detail.term.tracked_congress);
-  const caucus = caucusParty(detail);
   return {
     stats: [
       {
@@ -491,11 +488,6 @@ export function buildRecord(detail: MemberDetail): RecordModel {
       },
       { label: 'Not voting', value: formatNumber(v.not_voting) },
       { label: 'Missed votes', value: formatPercent(v.missed_vote_pct) },
-      {
-        label: 'Party unity, all party votes',
-        value: formatPercent(v.party_unity_pct),
-        note: `scored against the ${caucus ? `${caucus} caucus` : 'party majority'}; the header shows the CQ figure`,
-      },
     ],
     history: detail.service.terms.map((t, i) => ({
       label: `${ordinal(i + 1)} term`,
@@ -1180,8 +1172,6 @@ export function buildElection(dates: KeyDate[], detail: MemberDetail, today: Dat
     kind: next.label,
     // The seat is on the ballot when the term ends in the January after the election.
     onBallot: termEnd.getUTCFullYear() === electionDate.getUTCFullYear() + 1 && termEnd.getUTCMonth() === 0,
-    opponent: null,
-    rating: null,
   };
 }
 
@@ -1555,6 +1545,7 @@ export interface JourneyStageModel {
 const JOURNEY_TONE: Record<JourneyStatus, JourneyTone> = {
   complete: 'done',
   passed: 'done',
+  passed_no_roll_call: 'done',
   failed: 'failed',
   vetoed: 'failed',
   no_roll_call: 'neutral',

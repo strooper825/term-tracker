@@ -127,3 +127,8 @@ only the tracked members' bills. Changes:
   `tracked_members` remains, for the sentence.
 - Supersedes the "Scope" bullet above (a bill counts when a tracked member is its sponsor) and
   the note that the divider separates two scopes.
+
+## Update 2026-12-25
+
+`mart.bill_journey_stage` now reads the same `8000` and `17000` actions (ADR 0009), so the bill
+page and this page agree on which chambers passed a bill.

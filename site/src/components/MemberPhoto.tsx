@@ -2,8 +2,8 @@
 
 // A member's official photo, with a fallback for the rare case where Congress.gov's own image
 // cache 404s for a sitting member (seen for Scott Perry, P000605): the bioguide.congress.gov
-// photo endpoint is tried next, and only then the plain placeholder circle every other member
-// falls back to when photoUrl is null.
+// photo endpoint is tried next, and only then the member's initials, as on the state
+// pages.
 //
 // The page is static HTML (output: export), so the browser starts loading the img.src from the
 // server-rendered markup before React hydrates and attaches onError below -- on a slow or
@@ -11,14 +11,18 @@
 // The onLoad/useEffect check below covers that race by inspecting the element directly once
 // mounted, in addition to onError catching any failure that happens after.
 import { useEffect, useRef, useState } from 'react';
+import { memberInitials } from '@/lib/states';
 
 export function MemberPhoto({
   photoUrl,
   bioguideId,
+  name,
   className,
 }: {
   photoUrl: string | null;
   bioguideId: string;
+  /** For the initials shown when neither photo loads. */
+  name: string;
   className: string;
 }) {
   const fallbackUrl = `https://bioguide.congress.gov/photo/${bioguideId}.jpg`;
@@ -41,7 +45,14 @@ export function MemberPhoto({
   }, [src]);
 
   if (failed) {
-    return <div className={`bg-[#DEDCD6] border border-rule flex-none ${className}`} />;
+    return (
+      <div
+        aria-hidden
+        className={`bg-[#DEDCD6] border border-rule flex-none flex items-center justify-center text-meta font-semibold text-ink2 ${className}`}
+      >
+        {memberInitials(name)}
+      </div>
+    );
   }
 
   return (
@@ -50,6 +61,8 @@ export function MemberPhoto({
       ref={imgRef}
       src={src}
       alt=""
+      loading="lazy"
+      decoding="async"
       referrerPolicy="no-referrer"
       className={`object-cover bg-[#DEDCD6] border border-rule flex-none ${className}`}
       onError={advance}

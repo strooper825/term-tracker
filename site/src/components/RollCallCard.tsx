@@ -9,6 +9,7 @@
 // well past today's count. Below COLLAPSE_THRESHOLD positions, none of the controls below
 // render at all -- the six-member-era card looked exactly like this, and should keep looking
 // this plain until a list actually needs help.
+import { fold } from '@/lib/fold';
 import { useMemo, useState } from 'react';
 import type { RollCallRow } from '@/lib/model';
 import { SourceLink } from './SiteChrome';
@@ -35,8 +36,8 @@ function RollCallPositions({
   const needsControls = positions.length > COLLAPSE_THRESHOLD;
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return q ? positions.filter((p) => p.name.toLowerCase().includes(q)) : positions;
+    const q = fold(query.trim());
+    return q ? positions.filter((p) => fold(p.name).includes(q)) : positions;
   }, [positions, query]);
 
   const showingAll = !needsControls || expanded || query.trim() !== '';
