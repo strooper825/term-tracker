@@ -6,6 +6,9 @@ name: Archive a Congress
 #   site  calls deploy.yml, which builds the site with the archive banner and deploys it to the
 #         separate Vercel project named by the VERCEL_ARCHIVE_PROJECT_ID secret. It stops without
 #         deploying if the mart no longer describes that Congress. The live site is not touched.
+#         The States section is rebuilt for archive_states_as_of, by default the day before the
+#         2026 elections (ADR 0035). That rebuild leaves the database's mart on that day until
+#         the next ingest rebuilds it; deploys of the live site read the ingest's snapshot.
 #   dump  attaches a dump of the database to the release archive-<congress>.
 #
 # The dump job is here and not in deploy.yml because it needs `contents: write`, and a called
@@ -22,6 +25,10 @@ on:
         description: Address of the live site, for the banner's link back
         type: string
         default: ""
+      archive_states_as_of:
+        description: The day the archive's States section shows, YYYY-MM-DD (empty = today)
+        type: string
+        default: "2026-11-02"
 
 concurrency:
   group: archive
@@ -40,6 +47,7 @@ jobs:
       deploy_target: production
       archive_congress: ${{ inputs.archive_congress }}
       archive_live_url: ${{ inputs.archive_live_url }}
+      archive_states_as_of: ${{ inputs.archive_states_as_of }}
     secrets: inherit
 
   # The data behind the archive, kept where it does not expire: a custom-format dump of the four

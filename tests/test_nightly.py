@@ -253,7 +253,7 @@ def test_deploy_workflow_shape() -> None:
     )
     dbt_build = steps[order[2]]
     assert "dbt build" in dbt_build["run"] and "--project-dir dbt" in dbt_build["run"]
-    assert dbt_build["run"].startswith("python -m ingest.dbt_env dbt build")
+    assert "\npython -m ingest.dbt_env dbt build" in dbt_build["run"]
     assert "Ingest" not in " ".join(s.get("name", "") for s in steps)  # rebuild only, no fetch
 
     # A page render only ever sees an HTTP status, so the API's own log has to reach the run.
