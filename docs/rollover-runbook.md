@@ -69,6 +69,9 @@ so the archive should be built from the last nightly that ran before that happen
      November 2026: fill each state from its statutory rule with `basis` `projected`, and move
      a row to `official` when the state or the FEC publishes it (ADR 0023; the owner decided on
      2026-11-15 to add 2028 here, not before).
+   - `site/public/maps/national.json`: `python -m ingest.national_map` redraws the homepage map.
+     Until the cartographic `cd120` file exists it takes the new districts from TIGER/Line
+     (`TIGER_DISTRICTS` in that file).
    - `ingest/census.py` and `api/config.py`: add the 120th to `GEOGRAPHY_CONGRESS` and move
      `census_geography_year` only when Census has published the `cd120` boundary file, and the
      same for ACS. Until then the Constituency tab says the data is not published, by design
