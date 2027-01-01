@@ -1,10 +1,11 @@
 -- One row per chamber: seats, seated and vacant, the majority threshold, and who leads (ADR 0012).
 -- Independents count with the party they caucus with, the same rule ADR 0005 uses for party
--- unity. The threshold is the constitutional count, chamber seats / 2 + 1 (218 of 435, 51 of
--- 100), and does not move while seats are vacant. The Senate is the exception (ADR 0014): the Vice
--- President votes only to break a tie, so the party that holds the office controls the chamber
--- with half the seats (50) while the other party needs 51. The Vice President's party is the dbt
--- var senate_vp_party, which is maintained by hand.
+-- unity. The threshold is more than half of the filled seats, seated / 2 + 1, so it moves as seats
+-- empty and fill: 218 of 435, 216 of 431 (ADR 0039). The Senate is the exception (ADR 0014): the
+-- Vice President votes only to break a tie, so the party that holds the office controls the chamber
+-- with half the filled seats (50 of 100) while the other party needs 51. With an odd number filled
+-- there is no tie, and half rounds up. The Vice President's party is the dbt var senate_vp_party,
+-- which is maintained by hand.
 {% set threshold %}
     case
         when chamber = 'senate'
@@ -12,8 +13,8 @@
                 ('{{ var("senate_vp_party") }}' = 'republican' and republican_caucus > democratic_caucus)
                 or ('{{ var("senate_vp_party") }}' = 'democratic' and democratic_caucus > republican_caucus)
             )
-            then chamber_seats / 2
-        else chamber_seats / 2 + 1
+            then (seated + 1) / 2
+        else seated / 2 + 1
     end
 {% endset %}
 with seated as (
@@ -49,7 +50,7 @@ select
     {{ threshold }} as majority_threshold,
     -- Senate only: the Vice President's party letter, who breaks ties
     case when chamber = 'senate' then upper(left('{{ var("senate_vp_party") }}', 1)) end as tiebreak_letter,
-    -- where the majority line falls along the bar, as a share of the chamber's seats
+    -- where the majority line falls along the bar, which spans all the chamber's seats, vacant included
     round(100.0 * ({{ threshold }}) / chamber_seats, 2) as majority_pct,
     republican_caucus,
     democratic_caucus,

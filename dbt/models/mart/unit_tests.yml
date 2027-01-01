@@ -261,5 +261,24 @@ unit_tests:
           - {chamber: senate, party_group: independent, seats: 2, caucus_with: democratic}
     expect:
       rows:
-        - {chamber: house, seated: 431, vacant: 4, congress_seated: 531, congress_vacant: 4, majority_threshold: 218, republican_caucus: 218, democratic_caucus: 213, majority_party: republican, majority_margin: 5}
-        - {chamber: senate, seated: 100, vacant: 0, congress_seated: 531, congress_vacant: 4, majority_threshold: 50, republican_caucus: 52, democratic_caucus: 48, majority_party: republican, majority_margin: 4}
+        - {chamber: house, seated: 431, vacant: 4, congress_seated: 531, congress_vacant: 4, majority_threshold: 216, majority_pct: "49.66", republican_caucus: 218, democratic_caucus: 213, majority_party: republican, majority_margin: 5}
+        - {chamber: senate, seated: 100, vacant: 0, congress_seated: 531, congress_vacant: 4, majority_threshold: 50, majority_pct: "50.00", republican_caucus: 52, democratic_caucus: 48, majority_party: republican, majority_margin: 4}
+
+  # ADR 0039: the line is more than half of the filled seats. With 99 senators there is no tie
+  # for the Vice President to break, so control takes 50 either way; a full House takes 218.
+  - name: chamber_majority_follows_the_filled_seats
+    model: chamber_majority
+    overrides:
+      vars: {senate_vp_party: republican}
+    given:
+      - input: ref('chamber_composition')
+        rows:
+          - {chamber: house, party_group: republican, seats: 220, caucus_with: null}
+          - {chamber: house, party_group: democratic, seats: 215, caucus_with: null}
+          - {chamber: senate, party_group: republican, seats: 51, caucus_with: null}
+          - {chamber: senate, party_group: democratic, seats: 48, caucus_with: null}
+          - {chamber: senate, party_group: vacant, seats: 1, caucus_with: null}
+    expect:
+      rows:
+        - {chamber: house, seated: 435, vacant: 0, majority_threshold: 218, majority_pct: "50.11"}
+        - {chamber: senate, seated: 99, vacant: 1, majority_threshold: 50, majority_pct: "50.00"}

@@ -43,6 +43,7 @@ also recorded here once made.
 - [0036. Chamber composition is counted from the seats on the homepage map](0036-count-the-chambers-from-the-map.md)
 - [0037. Security fixes before launch](0037-security-before-launch.md)
 - [0038. Failures reach the owner, and a short member list holds the update](0038-alerts-reach-the-owner.md)
+- [0039. The majority line follows the filled seats](0039-the-majority-line-follows-filled-seats.md)
 
 ## Format
 

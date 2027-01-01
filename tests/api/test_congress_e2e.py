@@ -38,12 +38,14 @@ def test_composition_counts_the_seats_on_the_map(built_mart: None, client: TestC
     assert composition["vacant"] == 535 - len(voting)
 
     house, senate = composition["chambers"]
-    assert (house["chamber"], house["seats"], house["majority_threshold"]) == ("house", 435, 218)
+    assert (house["chamber"], house["seats"]) == ("house", 435)
+    # ADR 0039: more than half of the filled seats, so the line follows vacancies
+    assert house["majority_threshold"] == house["seated"] // 2 + 1
     assert (senate["chamber"], senate["seats"]) == ("senate", 100)
     # ADR 0014: only the Senate has a tie to break
     assert (house["tiebreak_letter"], senate["tiebreak_letter"]) == (None, "R")
     # the majority line sits at threshold / seats along the bar
-    assert house["majority_pct"] == pytest.approx(50.11, abs=0.01)
+    assert house["majority_pct"] == pytest.approx(100 * house["majority_threshold"] / 435, abs=0.01)
 
     for chamber in (house, senate):
         held = [s for s in voting if s["chamber"] == chamber["chamber"]]
