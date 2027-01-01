@@ -91,6 +91,34 @@ def test_an_archive_build_cannot_land_on_the_live_site() -> None:
     assert "unavailable" in step["run"]  # a refused source frozen into the archive is announced
 
 
+def test_only_an_archive_shows_the_states_on_a_past_day() -> None:
+    # The live site's States section describes today; the archive's, the day before the elections.
+    assert _dbt_vars()["states_as_of"] is None
+    archive, triggers = _workflow("archive.yml")
+    assert (
+        triggers["workflow_dispatch"]["inputs"]["archive_states_as_of"]["default"] == "2026-11-02"
+    )
+    assert archive["jobs"]["site"]["with"]["archive_states_as_of"] == (
+        "${{ inputs.archive_states_as_of }}"
+    )
+
+    deploy, triggers = _workflow("deploy.yml")
+    assert "archive_states_as_of" not in triggers["workflow_dispatch"]["inputs"]
+    assert triggers["workflow_call"]["inputs"]["archive_states_as_of"]["default"] == ""
+    job = deploy["jobs"]["deploy"]
+    assert job["env"]["STATES_AS_OF"] == (
+        "${{ inputs.archive_congress && inputs.archive_states_as_of || '' }}"
+    )
+    run = {step.get("name"): step.get("run", "") for step in job["steps"]}
+    # the ingest's snapshot describes today, so the mart is rebuilt, and the result is checked
+    assert 'if [ -n "$STATES_AS_OF" ]; then\n  mode=refresh' in run["Find the mart snapshot"]
+    assert (
+        "states_as_of: '$STATES_AS_OF'"
+        in (run["dbt build (rebuild the mart from this commit's models)"])
+    )
+    assert '"$shown" != "$STATES_AS_OF"' in run["Archive: check the mart is still this Congress"]
+
+
 def test_the_archive_workflow_builds_the_site_and_keeps_a_dump() -> None:
     workflow, triggers = _workflow("archive.yml")
     assert set(triggers) == {"workflow_dispatch"}  # by hand only, never on a schedule

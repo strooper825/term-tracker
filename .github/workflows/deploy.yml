@@ -47,6 +47,10 @@ on:
         description: "Archive build: address of the live site, for the banner's link back"
         type: string
         default: ""
+      archive_states_as_of:
+        description: "Archive build: the day the States section shows, e.g. 2026-11-02 (empty = today)"
+        type: string
+        default: ""
 
 concurrency:
   group: deploy-${{ github.ref }}
@@ -88,6 +92,8 @@ jobs:
       # and the secrets check below stops the run, rather than falling back to the live project.
       VERCEL_PROJECT_ID: ${{ inputs.archive_congress && secrets.VERCEL_ARCHIVE_PROJECT_ID || secrets.VERCEL_PROJECT_ID }}
       ARCHIVE_CONGRESS: ${{ inputs.archive_congress }}
+      # Only an archive may show the States section on a past day (ADR 0035).
+      STATES_AS_OF: ${{ inputs.archive_congress && inputs.archive_states_as_of || '' }}
       API_BASE_URL: http://127.0.0.1:8000
       # Read by site/src/lib/archive.ts at build time. Empty on an ordinary deploy. ARCHIVES is a
       # repository variable such as "119=https://archive-119.example.org": the live site's links
@@ -136,6 +142,9 @@ jobs:
           if [ -n "$ARCHIVE_CONGRESS" ] && [ "$GITHUB_REF_NAME" != "main" ]; then
             echo "::error::an archive is built from main only"; exit 1
           fi
+          if [ -n "$STATES_AS_OF" ] && ! [[ "$STATES_AS_OF" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+            echo "::error::archive_states_as_of must be YYYY-MM-DD (got '$STATES_AS_OF')"; exit 1
+          fi
 
       # Where the mart comes from (ADR 0034). Called from ingest.yml, the ingest job of the same
       # run has just left a snapshot built by this commit's models. Otherwise take the newest
@@ -159,7 +168,9 @@ jobs:
             done
           fi
           mode=snapshot
-          if [ -z "$run_id" ]; then
+          if [ -n "$STATES_AS_OF" ]; then
+            mode=refresh; why="this archive shows the States section as of $STATES_AS_OF"
+          elif [ -z "$run_id" ]; then
             mode=refresh; why="no snapshot from an ingest run on main"
           elif [ "$sha" != "$GITHUB_SHA" ]; then
             git fetch -q --depth=1 origin "$sha"
@@ -204,7 +215,10 @@ jobs:
 
       - name: dbt build (rebuild the mart from this commit's models)
         if: steps.snap.outputs.mode == 'refresh'
-        run: python -m ingest.dbt_env dbt build --project-dir dbt --profiles-dir dbt --no-use-colors
+        run: |
+          vars=()
+          if [ -n "$STATES_AS_OF" ]; then vars=(--vars "{states_as_of: '$STATES_AS_OF'}"); fi
+          python -m ingest.dbt_env dbt build --project-dir dbt --profiles-dir dbt --no-use-colors "${vars[@]}"
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
@@ -241,6 +255,12 @@ jobs:
           built=$(curl -sf http://127.0.0.1:8000/api/v1/congress/overview | python -c "import json,sys; print(json.load(sys.stdin)['congress'])")
           if [ "$built" != "$ARCHIVE_CONGRESS" ]; then
             echo "::error::the mart describes Congress $built, not $ARCHIVE_CONGRESS: nothing was deployed"; exit 1
+          fi
+          if [ -n "$STATES_AS_OF" ]; then
+            shown=$(curl -sf http://127.0.0.1:8000/api/v1/states | python -c "import json,sys; print(json.load(sys.stdin)['as_of'])")
+            if [ "$shown" != "$STATES_AS_OF" ]; then
+              echo "::error::the States section describes $shown, not $STATES_AS_OF: nothing was deployed"; exit 1
+            fi
           fi
           echo "NEXT_PUBLIC_ARCHIVE_AS_OF=$(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
           refused=$(curl -sf http://127.0.0.1:8000/api/v1/meta/freshness | python -c "import json,sys; print(','.join(s['source'] for s in json.load(sys.stdin)['sources'] if s.get('unavailable')))")
