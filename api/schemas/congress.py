@@ -25,8 +25,8 @@ class ChamberComposition(BaseModel):
     vacant: int
     majority_threshold: int = Field(
         description=(
-            "Seats to control the chamber: seats / 2 + 1, or seats / 2 in the Senate for the "
-            "Vice President's party (ADR 0014)"
+            "Seats to control the chamber: filled seats / 2 + 1, or half the filled seats in the "
+            "Senate for the Vice President's party (ADR 0014, 0039)"
         )
     )
     tiebreak_letter: str | None = Field(

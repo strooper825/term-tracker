@@ -62,12 +62,25 @@ describe('congress overview: given these mart rows, this text renders', () => {
     page();
     const house = document.querySelector('[data-majority-marker="house"]') as HTMLElement;
     const senate = document.querySelector('[data-majority-marker="senate"]') as HTMLElement;
-    expect(house.style.left).toBe('50.11%');
+    expect(house.style.left).toBe('49.89%');
     expect(senate.style.left).toBe('50%');
-    expect(house).toHaveTextContent('218 seats for a majority');
+    expect(house).toHaveTextContent('217 seats for a majority');
     expect(senate).toHaveTextContent('50 seats for control with the Vice President');
     expect(screen.getByText('435 seats')).toBeInTheDocument();
     expect(screen.getByText('100 seats · R Vice President breaks ties')).toBeInTheDocument();
+  });
+
+  it('names the Vice President only when the filled seats can tie', () => {
+    const short = structuredClone(OVERVIEW);
+    const senate = short.composition.chambers[1];
+    const marker = () => document.querySelector('[data-majority-marker="senate"]');
+    Object.assign(senate, { seated: 98, vacant: 2, majority_threshold: 49, majority_pct: 49 });
+    const { unmount } = page(short);
+    expect(marker()).toHaveTextContent('49 seats for control with the Vice President');
+    unmount();
+    Object.assign(senate, { seated: 99, vacant: 1, majority_threshold: 50, majority_pct: 50 });
+    page(short);
+    expect(marker()).toHaveTextContent('50 seats for a majority');
   });
 
   it('the composition bar is proportional: segment width is the mart seat_pct', () => {
