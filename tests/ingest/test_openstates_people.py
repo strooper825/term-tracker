@@ -82,6 +82,59 @@ def test_read_people_keeps_recent_roles_in_scope_only():
     assert {folder for _, folder, _ in kept} == {"legislature", "executive", "retired"}
 
 
+def _person(**fields):
+    role = {"type": "upper", "district": "1", "jurisdiction": "x"}
+    return {
+        "id": "ocd-person/00000000-0000-0000-0000-000000000009",
+        "name": "Partly Dated",
+        "roles": [role],
+        **fields,
+    }
+
+
+def _read_one(person):
+    kept = src.read_people(tarball([("CA", "legislature", person)]))
+    return next(p for _, _, p in kept if p["id"] == person["id"])
+
+
+def test_read_people_completes_dates_given_as_a_year_or_a_month():
+    """On 2026-12-29 one mayor's start_date of "2016-06" stopped the nightly."""
+    role = {"type": "upper", "district": "1", "jurisdiction": "x"}
+    person = _person(
+        party=[
+            {"name": "Democratic", "end_date": "2022"},
+            {"name": "Republican", "start_date": "2022"},
+        ],
+        roles=[
+            {**role, "start_date": "2021-01-05"},
+            {**role, "type": "mayor", "start_date": "2016-06", "end_date": "2018-04"},
+            {**role, "start_date": "2016-02", "end_date": "2020-02"},
+        ],
+    )
+    read = _read_one(person)
+    assert [p.get("end_date") or p.get("start_date") for p in read["party"]] == [
+        "2022-12-31",
+        "2022-01-01",
+    ]
+    assert [(r.get("start_date"), r.get("end_date")) for r in read["roles"]] == [
+        ("2021-01-05", None),
+        ("2016-06-01", "2018-04-30"),
+        ("2016-02-01", "2020-02-29"),
+    ]
+
+
+def test_read_people_keeps_a_role_that_ended_some_time_in_the_first_year_kept():
+    role = {"type": "upper", "district": "1", "jurisdiction": "x", "end_date": "2025"}
+    assert _read_one(_person(roles=[role]))["roles"][0]["end_date"] == "2025-12-31"
+
+
+@pytest.mark.parametrize("value", ["2016-13", "June 2016"])
+def test_read_people_still_refuses_a_date_it_cannot_read(value):
+    role = {"type": "upper", "district": "1", "jurisdiction": "x", "start_date": value}
+    with pytest.raises(SourceShapeError):
+        list(src.read_people(tarball([("CA", "legislature", _person(roles=[role]))])))
+
+
 def test_read_committees_reads_the_committee_folder_only():
     committees = list(src.read_committees(tarball()))
     assert len(committees) == FIXTURE_COMMITTEES

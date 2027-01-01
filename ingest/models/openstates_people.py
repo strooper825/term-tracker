@@ -1,7 +1,8 @@
 """Shape of an openstates/people person file, as the States section relies on it (ADR 0035).
 
 Only the fields the pipeline reads are declared; the rest pass through (``extra="allow"``)
-because the raw payload is stored verbatim. Checked against the repository on 2026-11-17
+because the raw payload is stored as read, apart from partial dates, which the source completes
+before this check. Checked against the repository on 2026-11-17
 (commit bcdda40): every file has ``id``, ``name`` and ``roles``; ``party`` is a list whose last
 entry is the current party, each entry optionally dated; a role's dates are ISO strings, and 850
 of 10,267 legislative roles carry no ``start_date``.
