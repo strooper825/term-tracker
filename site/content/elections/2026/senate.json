@@ -6,7 +6,11 @@
       "state": "AK",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "Dan Sullivan",
+        "member": "S001198"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -18,7 +22,11 @@
       "state": "AL",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "Tommy Tuberville",
+        "member": "T000278"
+      },
       "candidates": [],
       "winnerParty": "Republican",
       "winnerCaucus": "",
@@ -30,7 +38,11 @@
       "state": "AR",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "Tom Cotton",
+        "member": "C001095"
+      },
       "candidates": [],
       "winnerParty": "Republican",
       "winnerCaucus": "",
@@ -42,7 +54,11 @@
       "state": "CO",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Democratic",
+        "name": "John W. Hickenlooper",
+        "member": "H000273"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -54,7 +70,11 @@
       "state": "DE",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Democratic",
+        "name": "Christopher A. Coons",
+        "member": "C001088"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -66,7 +86,11 @@
       "state": "FL",
       "seatClass": 3,
       "special": true,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "Ashley Moody",
+        "member": "M001244"
+      },
       "candidates": [],
       "winnerParty": "Republican",
       "winnerCaucus": "",
@@ -78,7 +102,11 @@
       "state": "GA",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Democratic",
+        "name": "Jon Ossoff",
+        "member": "O000174"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -90,7 +118,11 @@
       "state": "IA",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "Joni Ernst",
+        "member": "E000295"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -102,7 +134,11 @@
       "state": "ID",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "James E. Risch",
+        "member": "R000584"
+      },
       "candidates": [],
       "winnerParty": "Republican",
       "winnerCaucus": "",
@@ -114,7 +150,11 @@
       "state": "IL",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Democratic",
+        "name": "Richard J. Durbin",
+        "member": "D000563"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -126,7 +166,11 @@
       "state": "KS",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "Roger Marshall",
+        "member": "M001198"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -138,7 +182,11 @@
       "state": "KY",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "Mitch McConnell",
+        "member": "M000355"
+      },
       "candidates": [],
       "winnerParty": "Republican",
       "winnerCaucus": "",
@@ -150,7 +198,11 @@
       "state": "LA",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "Bill Cassidy",
+        "member": "C001075"
+      },
       "candidates": [],
       "winnerParty": "Republican",
       "winnerCaucus": "",
@@ -162,7 +214,11 @@
       "state": "MA",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Democratic",
+        "name": "Edward J. Markey",
+        "member": "M000133"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -174,7 +230,11 @@
       "state": "ME",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "Susan M. Collins",
+        "member": "C001035"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -186,7 +246,11 @@
       "state": "MI",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Democratic",
+        "name": "Gary C. Peters",
+        "member": "P000595"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -198,7 +262,11 @@
       "state": "MN",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Democratic",
+        "name": "Tina Smith",
+        "member": "S001203"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -210,7 +278,11 @@
       "state": "MS",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "Cindy Hyde-Smith",
+        "member": "H001079"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -222,7 +294,11 @@
       "state": "MT",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "Steve Daines",
+        "member": "D000618"
+      },
       "candidates": [],
       "winnerParty": "Republican",
       "winnerCaucus": "",
@@ -234,7 +310,11 @@
       "state": "NC",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "Thom Tillis",
+        "member": "T000476"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -246,7 +326,11 @@
       "state": "NE",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "Pete Ricketts",
+        "member": "R000618"
+      },
       "candidates": [],
       "winnerParty": "Republican",
       "winnerCaucus": "",
@@ -258,7 +342,11 @@
       "state": "NH",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Democratic",
+        "name": "Jeanne Shaheen",
+        "member": "S001181"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -270,7 +358,11 @@
       "state": "NJ",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Democratic",
+        "name": "Cory A. Booker",
+        "member": "B001288"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -282,7 +374,11 @@
       "state": "NM",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Democratic",
+        "name": "Ben Ray Luján",
+        "member": "L000570"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -294,7 +390,11 @@
       "state": "OH",
       "seatClass": 3,
       "special": true,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "Jon Husted",
+        "member": "H001104"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -306,7 +406,11 @@
       "state": "OK",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "Alan Armstrong",
+        "member": "A000383"
+      },
       "candidates": [],
       "winnerParty": "Republican",
       "winnerCaucus": "",
@@ -318,7 +422,11 @@
       "state": "OR",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Democratic",
+        "name": "Jeff Merkley",
+        "member": "M001176"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -330,7 +438,11 @@
       "state": "RI",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Democratic",
+        "name": "Jack Reed",
+        "member": "R000122"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -342,7 +454,11 @@
       "state": "SC",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "Darline Graham",
+        "member": "G000608"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -354,7 +470,11 @@
       "state": "SD",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "Mike Rounds",
+        "member": "R000605"
+      },
       "candidates": [],
       "winnerParty": "Republican",
       "winnerCaucus": "",
@@ -366,7 +486,11 @@
       "state": "TN",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "Bill Hagerty",
+        "member": "H000601"
+      },
       "candidates": [],
       "winnerParty": "Republican",
       "winnerCaucus": "",
@@ -378,7 +502,11 @@
       "state": "TX",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "John Cornyn",
+        "member": "C001056"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -390,7 +518,11 @@
       "state": "VA",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Democratic",
+        "name": "Mark R. Warner",
+        "member": "W000805"
+      },
       "candidates": [],
       "winnerParty": "Democratic",
       "winnerCaucus": "",
@@ -402,7 +534,11 @@
       "state": "WV",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "Shelley Moore Capito",
+        "member": "C001047"
+      },
       "candidates": [],
       "winnerParty": "Republican",
       "winnerCaucus": "",
@@ -414,7 +550,11 @@
       "state": "WY",
       "seatClass": 2,
       "special": false,
-      "holder": null,
+      "holder": {
+        "party": "Republican",
+        "name": "Cynthia M. Lummis",
+        "member": "L000571"
+      },
       "candidates": [],
       "winnerParty": "Republican",
       "winnerCaucus": "",
