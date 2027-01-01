@@ -7,7 +7,7 @@ import re
 import pytest
 from shapely.geometry import box
 
-from ingest.national_map import WIDTH, build_document
+from ingest.national_map import WIDTH, build_document, clipped_to_shore
 from ingest.shape import SourceShapeError
 
 CONGRESS = 119
@@ -100,3 +100,14 @@ def test_too_few_districts_stops_the_build() -> None:
     states = _states(STATE_FIPS)
     with pytest.raises(SourceShapeError, match="expected 435 districts"):
         build_document(states, _districts(states)[:100], CONGRESS)
+
+
+def test_tiger_districts_are_cut_back_to_the_shoreline() -> None:
+    shore = [({"STATEFP": "55"}, box(0, 0, 10, 10)), ({"STATEFP": "72"}, box(50, 50, 60, 60))]
+    tiger = [
+        ({"STATEFP": "55", "CD120FP": "01"}, box(5, 0, 25, 10)),  # runs out into the lake
+        ({"STATEFP": "55", "CD120FP": "02"}, box(0, 0, 0.1, 0.1)),  # a small city district
+        ({"STATEFP": "72", "CD120FP": "98"}, box(50, 50, 60, 60)),  # a territory is not drawn
+    ]
+    drawn = {rec["CD120FP"]: geom.bounds for rec, geom in clipped_to_shore(tiger, shore)}
+    assert drawn == {"01": (5.0, 0.0, 10.0, 10.0), "02": (0.0, 0.0, 0.1, 0.1)}

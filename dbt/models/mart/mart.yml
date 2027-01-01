@@ -23,7 +23,10 @@ models:
       - name: official_full_name
         tests: [not_null]
       - name: birthday
-        tests: [not_null]
+        # congress-legislators can list a new member before it has their birthday (one of 66 on
+        # 2025-01-03). The site leaves the age out, which is no reason to hold a deploy.
+        tests:
+          - not_null: { config: { severity: warn } }
       - name: gender
         tests:
           - accepted_values: { arguments: { values: ["M", "F"] } }

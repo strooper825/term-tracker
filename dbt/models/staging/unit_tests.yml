@@ -56,3 +56,20 @@ unit_tests:
         - {congress: 119, bill_type: hr, bill_number: "3"}
         - {congress: 119, bill_type: s, bill_number: "7"}
         - {congress: 119, bill_type: sjres, bill_number: "8"}
+
+  # congress-legislators empties the membership file when a new Congress begins, and raw keeps
+  # the rows of the load before it: last Congress's assignments must not pass for this one's.
+  - name: stg_committee_memberships_only_the_newest_load
+    model: stg_committee_memberships
+    given:
+      - input: source('raw', 'legislator')
+        rows:
+          - {bioguide_id: A1, fetched_at: "2027-01-04 12:00:00+00"}
+          - {bioguide_id: LEFT, fetched_at: "2027-01-03 12:00:00+00"}
+      - input: source('raw', 'committee_membership')
+        rows:
+          - {committee_id: HSBA, payload: '[{"bioguide": "A1"}]', fetched_at: "2027-01-03 12:00:00+00"}
+          - {committee_id: HSAG, payload: '[{"bioguide": "A1"}]', fetched_at: "2027-01-04 12:00:00+00"}
+    expect:
+      rows:
+        - {committee_id: HSAG, bioguide_id: A1}

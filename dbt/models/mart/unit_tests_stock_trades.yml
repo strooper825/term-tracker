@@ -116,6 +116,8 @@ unit_tests:
 
   - name: member_stock_trades_statuses_and_totals
     model: member_stock_trades
+    overrides: # covers_from is the Congress's first day
+      vars: {current_congress: 119}
     given:
       - input: ref('member')
         rows:
@@ -159,6 +161,8 @@ unit_tests:
 
   - name: member_stock_trades_senate_once_efd_is_read
     model: member_stock_trades
+    overrides: # covers_from is the Congress's first day
+      vars: {current_congress: 119}
     given:
       - input: ref('member')
         rows:

@@ -37,12 +37,12 @@ vars:
   # derived from this number (macros/congress_dates.sql), and api/config.py carries the same
   # number for the ingest; tests/test_rollover.py fails if the two differ. Moving to the next
   # Congress is docs/rollover-runbook.md, not an edit to this line alone.
-  current_congress: 119
+  current_congress: 120
   # Provenance for seeds/fips.csv (Census state FIPS reference file).
   fips_source_url: "https://www2.census.gov/geo/docs/reference/state.txt"
   fips_fetched_at: "2026-09-12"
   # Provenance for seeds/key_dates.csv.
-  key_dates_fetched_at: "2026-09-12"
+  key_dates_fetched_at: "2027-01-01"
   # Provenance for seeds/statement_sources.csv (ADR 0015): the day the press URLs and feeds were checked.
   statement_sources_checked_at: "2026-09-19"
   # The day the States section describes (ADR 0035, macro states_as_of): empty for today. The

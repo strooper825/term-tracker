@@ -382,7 +382,7 @@ every state and district. The Data API needs `CENSUS_API_KEY`.
 (one row per term, `chamber` mapped from `rep`/`sen` to `house`/`senate`, plus `caucus`,
 `party_affiliations`, `how`, `end_type`), `stg_legislator_leadership_roles` (one row per
 entry of `leadership_roles`), `stg_committees` (committees and subcommittees flattened;
-subcommittee `thomas_id` = parent id + suffix), `stg_committee_memberships` (one row per
+subcommittee `thomas_id` = parent id + suffix), `stg_committee_memberships` (newest load only; one row per
 committee member).
 
 Bills: `stg_bill_scope` (a table, not a view: the keys of the bills the mart keeps, that is
