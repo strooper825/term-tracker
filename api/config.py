@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     congress_gov_requests_per_hour: int = 5000  # documented per-key limit
     # The one Congress the ingest fetches. dbt/dbt_project.yml carries the same number for the
     # mart and tests/test_rollover.py fails if they differ; changing it is docs/rollover-runbook.md.
-    current_congress: int = 119
+    current_congress: int = 120
     # How the bills source reads Congress.gov (ADR 0023). "full": the tracked members' lists,
     # then every bill in scope re-read. "incremental": the whole Congress, only what the bill
     # list says changed, through meta.bill_refresh_queue. The nightly takes it from the

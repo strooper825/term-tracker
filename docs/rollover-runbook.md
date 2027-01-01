@@ -8,14 +8,20 @@ empty and passes its tests, the API answers every endpoint, and the site builds.
 anything that runs only in GitHub Actions (the archive deploy, the database dump) and anything
 that needs data that does not exist yet (120th terms, 120th district files).
 
+Rehearsed again on 2027-01-01 with congress-legislators' files as they stood on January 3, 2025,
+its first evening with the new members, and with a made-up 120th list on top of the 119th's rows.
+On that first day expect: no committee assignments (the 2025 ones came from January 17), no
+votes, bills or 2028 fundraising reports, no website for new members, no Senate vote positions
+for new senators until their Senate id is added, and a missing birthday or two.
+
 ## Before the old Congress ends
 
 1. **Create the archive's Vercel project** (for example `term-tracker-119`) in the same team as
    the live one, with no Git connection, and add its id as the repository secret
    `VERCEL_ARCHIVE_PROJECT_ID`. Its production address is where the archive will live for good.
-2. **Decide the roster for the new Congress.** A tracked member who was not re-elected or
-   retired must come out of `dbt/seeds/tracked_members.csv` in step 6, or the build is held
-   (step 7). New members need a row in `dbt/seeds/statement_sources.csv`.
+2. **Plan for the roster.** Term follows all of Congress, so `python -m ingest.roster` writes it
+   in step 6. A new member needs no row in `dbt/seeds/statement_sources.csv`: without one the
+   page links out to their website.
 3. **Check the nightly is healthy**, and whether any source is still marked unavailable
    (ADR 0020). An archive taken while senate.gov is refusing the runner freezes Senate votes at
    the last date they were read. If that is not acceptable, the Senate votes have to be loaded
@@ -45,7 +51,10 @@ so the archive should be built from the last nightly that ran before that happen
 6. **One pull request:**
    - `current_congress` to `120` in `api/config.py` and `dbt/dbt_project.yml` (a test fails if
      they differ). The dates and the FEC cycle follow from the number.
-   - `dbt/seeds/tracked_members.csv` and `statement_sources.csv`: the roster from step 2.
+   - `dbt/seeds/tracked_members.csv` and `statement_sources.csv`: run `python -m ingest.roster`
+     with `current_congress` already changed. It writes everyone with a term in the new Congress,
+     drops the statement sources of who left, and prints both lists. It refuses, and writes
+     nothing, until congress-legislators has recorded the swearing-in.
    - Nothing for the party counts on `/congress`: they are counted from the member list (ADR
      0036). A member congress-legislators has not recorded yet shows as a vacancy.
    - `senate_vp_party` in `dbt_project.yml` only if the Vice President changed.
