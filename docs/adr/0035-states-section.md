@@ -59,6 +59,8 @@ Measured on 2026-11-17, before building:
 2026-11-02 (docs/rollover-runbook.md). A role or party counts if it was held that day.
 
 - A role with no start date (850 of 10,267 legislative roles) counts as held since before.
+- A date Open States gives only as a year or a month ("2022", "2016-06"; six people on
+  2027-01-01) is completed when it is read: a start to the first day, an end to the last.
 - When that puts more people in a district than it has seats, the people with the latest known
   start dates are seated. The warning `assert_state_seats_not_overfilled` names the rest.
 

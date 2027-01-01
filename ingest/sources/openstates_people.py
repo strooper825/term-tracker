@@ -12,14 +12,16 @@ runners share, and it refused the run of 2026-12-12.
 
 Kept: everyone in the 50 states, DC and Puerto Rico with a legislative or governor role that
 was held on or after :data:`KEEP_SINCE`, which covers the archived build's date as well as the
-live one. ``raw.state_person`` is replaced whole each time it loads, so a file that moves or
-disappears upstream does not linger; ``raw.state_committee`` is replaced the same way from the
-committee files. Who held a seat on a given day is worked out in dbt from
-the roles' dates (``stg_state_roles``).
+live one. A date given only as a year or a month ("2022", "2016-06") is completed before it is
+stored: a start to the first day of that period, an end to the last. ``raw.state_person`` is
+replaced whole each time it loads, so a file that moves or disappears upstream does not linger;
+``raw.state_committee`` is replaced the same way from the committee files. Who held a seat on a
+given day is worked out in dbt from the roles' dates (``stg_state_roles``).
 """
 
 from __future__ import annotations
 
+import calendar
 import io
 import json
 import logging
@@ -63,6 +65,7 @@ FOLDERS = ("legislature", "executive", "retired")
 # people-<sha>/data/<state>/<folder>/<file>.yml
 MEMBER = re.compile(r"^[^/]+/data/([a-z]{2})/(legislature|executive|retired)/[^/]+\.ya?ml$")
 COMMITTEE = re.compile(r"^[^/]+/data/([a-z]{2})/committees/[^/]+\.ya?ml$")
+PARTIAL_DATE = re.compile(r"^(\d{4})(?:-(\d{2}))?$")
 Loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 Fetch = Callable[[str], bytes]
@@ -88,6 +91,30 @@ def latest_commit(fetch: Fetch = _fetch_bytes) -> str:
     return sha
 
 
+def _complete_date(value: Any, *, end: bool) -> Any:
+    """A year or a month as a full ISO date, its first day or, for an end, its last. Anything
+    else is returned as it is, for the shape check to judge."""
+    match = PARTIAL_DATE.match(str(value))
+    if not match:
+        return value
+    year = int(match[1])
+    month = int(match[2]) if match[2] else (12 if end else 1)
+    if year < 1 or not 1 <= month <= 12:
+        return value
+    day = calendar.monthrange(year, month)[1] if end else 1
+    return date(year, month, day).isoformat()
+
+
+def _complete_dates(person: dict[str, Any]) -> None:
+    """Complete the partial dates of a person's roles and parties, in place."""
+    for field in ("roles", "party"):
+        for entry in person.get(field) or []:
+            if isinstance(entry, dict):
+                for key in ("start_date", "end_date"):
+                    if key in entry:
+                        entry[key] = _complete_date(entry[key], end=key == "end_date")
+
+
 def _role_kept(role: dict[str, Any]) -> bool:
     if role.get("type") not in ROLE_TYPES:
         return False
@@ -109,9 +136,10 @@ def read_people(tarball: bytes) -> Iterator[tuple[str, str, dict[str, Any]]]:
             if handle is None:
                 continue
             person = yaml.load(handle.read().decode("utf-8"), Loader=Loader)  # noqa: S506 - safe loader
-            if not isinstance(person, dict) or not any(
-                _role_kept(r) for r in person.get("roles") or [] if isinstance(r, dict)
-            ):
+            if not isinstance(person, dict):
+                continue
+            _complete_dates(person)
+            if not any(_role_kept(r) for r in person.get("roles") or [] if isinstance(r, dict)):
                 continue
             validate(Person, person, member.name.split("/", 1)[-1])
             yield state, folder, person
