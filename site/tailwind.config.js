@@ -1,8 +1,8 @@
 /** Design tokens for Term, copied from design/tailwind.config.js (Claude Design export).
  *  Only the content globs differ. Light theme only. Party colors are reserved for party badges
  *  and the member's own vote positions, never page chrome or a UI accent: red, blue and purple mean
- *  Republican, Democratic and Independent on a badge or on the homepage map (ADR 0022), Yea (blue)
- *  and Nay (red) on a vote, and nothing else. `navy` is the site's own accent (wordmark,
+ *  Republican, Democratic and Independent on a badge, the homepage map (ADR 0022) or a bill's vote
+ *  bars, Yea (blue) and Nay (red) on a member's own vote, and nothing else. `navy` is the site's own accent (wordmark,
  *  term-progress and fundraising bars, "Chair"/"On the ballot" emphasis); event-type colors are
  *  a ramp on that one hue, not a separate hue per type -- see src/data/eventTypes.ts.
  *
