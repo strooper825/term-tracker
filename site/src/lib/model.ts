@@ -2,7 +2,7 @@
  *  Nothing here computes a statistic; it formats, labels, groups, and fills empty weeks.
  *  Every displayed number traces back to a named mart column (see docs/data-dictionary.md). */
 
-import { EVENT_TYPE_FROM_MART, type EventKey, type PartyName } from '@/data/eventTypes';
+import { EVENT_TYPE_FROM_MART, PARTY_COLOR, type EventKey, type PartyName } from '@/data/eventTypes';
 import {
   addDays,
   billPath,
@@ -1516,37 +1516,31 @@ export type JourneyTone = 'done' | 'failed' | 'neutral' | 'pending';
 
 export interface VoteSegmentModel {
   key: string;
-  direction: 'Yea' | 'Nay' | 'Not voting';
-  /** null for the non-R/D bucket, which reads in the neutral "not voting" tone, not a third party color. */
+  /** null for the non-R/D bucket: Independents, or "Other" when more than one letter is mixed. */
   party: 'R' | 'D' | null;
   count: number;
-  /** Share of the vote total (yea + nay + present + not voting): one bar, one scale. */
+  /** Share of this side's own votes; the bar itself carries the side's share of the chamber. */
   pct: number;
   color: string;
-  /** Full sentence for the bar's aria-label, e.g. "Yea · Republican 215". */
+  /** Legend text before the count, e.g. "Republican". */
   label: string;
-  /** Legend row text before the count, e.g. "Yea · Republican", "Not voting". */
-  legendLabel: string;
-  /** Inline label drawn in white on the segment itself, abbreviated to fit: "215 YEA · R". Only
-   *  rendered when the segment is a leader and wide enough. */
-  barLabel: string;
-  /** The larger of R/D within this direction: the only segment wide enough to carry its own
-   *  inline label on the bar (Bill Detail Redesign mockup). */
-  isLeader: boolean;
 }
 
-/** One bar for the whole vote -- Yea then Nay then Not voting, left to right -- rather than a
- *  bar per direction, so the chamber's split reads as a single line (see design-refactor-bills). */
-export interface VoteBarModel {
+/** One side of a vote, drawn as its own bar. Color only ever means party; the row says Yea or
+ *  Nay. Both bars share one scale, every vote in the roll call, so their lengths compare. */
+export interface VoteSideModel {
+  direction: 'Yea' | 'Nay';
+  count: number;
+  /** Bar length: share of the vote total (yea + nay + present + not voting). */
+  pct: number;
   segments: VoteSegmentModel[];
+  /** e.g. "Yea 64: Republican 52, Democrat 12". */
   ariaLabel: string;
 }
 
 export interface JourneyVoteModel {
   chamber: 'house' | 'senate';
   tally: string;
-  yeaCount: number;
-  nayCount: number;
   notVotingCount: number;
   href: string;
   linkLabel: string;
@@ -1555,7 +1549,7 @@ export interface JourneyVoteModel {
    *  tie-breaking vote (Senate only; the House has no equivalent mechanism). Derived from the
    *  tally already on the row, not a new data source. */
   tiebreak: boolean;
-  bar: VoteBarModel;
+  sides: VoteSideModel[];
 }
 
 export interface JourneyStageModel {
@@ -1580,19 +1574,6 @@ const JOURNEY_TONE: Record<JourneyStatus, JourneyTone> = {
   pending: 'pending',
 };
 
-/* Only the two parties that organize the chamber get their own color on the vote bar (also the
-   tailwind.config.js rule: party colors never become page chrome). Everyone else -- Independents,
-   any other letter -- reads in the same neutral gray as "not voting", not a third hue: distinct
-   from the party.i badge color, which is a different, member-identity context. Within a
-   direction (Yea or Nay), whichever of R/D cast more votes gets its full party color; the other
-   gets a lighter tint of its own color, so a large majority and a small crossover read at a
-   glance without a legend (see design-refactor-bills PR, and the "Bill Detail Redesign" mockup
-   this reproduces). */
-const RED = '#B8202F';
-const RED_TINT = '#E3A5AB';
-const BLUE = '#1F4F92';
-const BLUE_TINT = '#ABC0DD';
-const NEUTRAL = '#676E75'; // shared by "not voting" and any non-R/D position on the bar
 const PARTY_WORD: Record<string, string> = { D: 'Democrat', R: 'Republican', I: 'Independent' };
 
 /** Element id of a roll call's row in the bill page's Roll calls card. */
@@ -1609,95 +1590,42 @@ function otherPartyWord(otherParties: { party: string; count: number }[]): strin
   return 'Other';
 }
 
-function directionSegments(
-  direction: 'Yea' | 'Nay',
-  rCount: number,
-  dCount: number,
-  otherParties: { party: string; count: number }[],
-  total: number,
-): VoteSegmentModel[] {
-  const rLeads = rCount >= dCount;
-  const segments: VoteSegmentModel[] = [];
-  if (rCount > 0) {
-    segments.push({
-      key: `${direction}-R`,
-      direction,
-      party: 'R',
-      count: rCount,
-      pct: (rCount / total) * 100,
-      color: rLeads ? RED : RED_TINT,
-      label: `${direction} · Republican ${formatNumber(rCount)}`,
-      legendLabel: `${direction} · Republican`,
-      barLabel: `${formatNumber(rCount)} ${direction.toUpperCase()} · R`,
-      isLeader: rLeads,
-    });
-  }
-  if (dCount > 0) {
-    segments.push({
-      key: `${direction}-D`,
-      direction,
-      party: 'D',
-      count: dCount,
-      pct: (dCount / total) * 100,
-      color: rLeads ? BLUE_TINT : BLUE,
-      label: `${direction} · Democrat ${formatNumber(dCount)}`,
-      legendLabel: `${direction} · Democrat`,
-      barLabel: `${formatNumber(dCount)} ${direction.toUpperCase()} · D`,
-      isLeader: !rLeads,
-    });
-  }
-  const otherCount = otherParties.reduce((sum, p) => sum + p.count, 0);
-  if (otherCount > 0) {
-    const word = otherPartyWord(otherParties);
-    segments.push({
-      key: `${direction}-other`,
-      direction,
-      party: null,
-      count: otherCount,
-      pct: (otherCount / total) * 100,
-      color: NEUTRAL,
-      label: `${direction} · ${word} ${formatNumber(otherCount)}`,
-      legendLabel: `${direction} · ${word}`,
-      barLabel: `${formatNumber(otherCount)} ${direction.toUpperCase()} · ${word}`,
-      isLeader: false,
-    });
-  }
-  return segments;
-}
-
-/** One bar for the whole vote: Yea (by party), then Nay (by party), then Not voting, each
- *  segment's width its share of the vote total. Counts are mart.bill_passage_vote columns; the
- *  shares are computed here (there is no mart column at this grain), the same category of
- *  frontend arithmetic as every other width-from-a-count bar on the site. */
-function voteBar(vote: PassageVote): VoteBarModel {
+function voteSide(vote: PassageVote, direction: 'Yea' | 'Nay'): VoteSideModel {
+  const field = direction === 'Yea' ? 'yea' : 'nay';
+  const count = direction === 'Yea' ? vote.yea_total : vote.nay_total;
   const total = vote.yea_total + vote.nay_total + vote.present_total + vote.not_voting_total;
-  const count = (party: string, direction: 'yea' | 'nay') =>
-    vote.parties.find((p) => p.party === party)?.[direction] ?? 0;
-  const otherParties = (direction: 'yea' | 'nay') =>
-    vote.parties
-      .filter((p) => p.party !== 'R' && p.party !== 'D')
-      .map((p) => ({ party: p.party, count: p[direction] }));
+  const votes = vote.parties.map((p) => ({ party: p.party, count: p[field] }));
+  const others = votes.filter((p) => p.party !== 'R' && p.party !== 'D');
+  const of = (party: string) => votes.find((p) => p.party === party)?.count ?? 0;
 
   const segments = [
-    ...directionSegments('Yea', count('R', 'yea'), count('D', 'yea'), otherParties('yea'), total),
-    ...directionSegments('Nay', count('R', 'nay'), count('D', 'nay'), otherParties('nay'), total),
-  ];
-  const notVoting = vote.not_voting_total + vote.present_total;
-  if (notVoting > 0) {
-    segments.push({
-      key: 'not-voting',
-      direction: 'Not voting',
+    { party: 'R' as const, count: of('R'), color: PARTY_COLOR.Republican, label: PARTY_WORD.R },
+    { party: 'D' as const, count: of('D'), color: PARTY_COLOR.Democratic, label: PARTY_WORD.D },
+    {
       party: null,
-      count: notVoting,
-      pct: (notVoting / total) * 100,
-      color: NEUTRAL,
-      label: `Not voting ${formatNumber(notVoting)}`,
-      legendLabel: 'Not voting',
-      barLabel: `${formatNumber(notVoting)} NOT VOTING`,
-      isLeader: false,
-    });
-  }
-  return { segments, ariaLabel: segments.map((s) => s.label).join(', ') };
+      count: others.reduce((sum, p) => sum + p.count, 0),
+      color: PARTY_COLOR.Independent,
+      label: otherPartyWord(others),
+    },
+  ]
+    .filter((s) => s.count > 0)
+    .map((s) => ({ ...s, key: `${direction}-${s.party ?? 'other'}`, pct: (s.count / count) * 100 }));
+
+  const split = segments.map((s) => `${s.label} ${formatNumber(s.count)}`).join(', ');
+  return {
+    direction,
+    count,
+    pct: total > 0 ? (count / total) * 100 : 0,
+    segments,
+    ariaLabel: `${direction} ${formatNumber(count)}${split && `: ${split}`}`,
+  };
+}
+
+/** Yea, then Nay. Counts are mart.bill_passage_vote columns; the shares are computed here (there
+ *  is no mart column at this grain), the same category of frontend arithmetic as every other
+ *  width-from-a-count bar on the site. */
+function voteSides(vote: PassageVote): VoteSideModel[] {
+  return [voteSide(vote, 'Yea'), voteSide(vote, 'Nay')];
 }
 
 /** Calendar days between the first and last shown stage's dates ("Bill Detail Redesign" mockup
@@ -1725,10 +1653,8 @@ export function buildJourney(stages: JourneyStage[]): JourneyStageModel[] {
       ? {
           chamber: stage.vote.chamber === 'house' ? 'house' : 'senate',
           tally: `${stage.vote.yea_total}–${stage.vote.nay_total}`,
-          yeaCount: stage.vote.yea_total,
-          nayCount: stage.vote.nay_total,
-          // folded with `present`, same as the bar's own not-voting segment (both are 0 for
-          // nearly every passage vote; see mart.bill_passage_vote in the data dictionary)
+          // folded with `present` (both are 0 for nearly every passage vote; see
+          // mart.bill_passage_vote in the data dictionary)
           notVotingCount: stage.vote.not_voting_total + stage.vote.present_total,
           href: `#${rollCallAnchor(stage.vote.chamber, stage.vote.session, stage.vote.roll_number)}`,
           linkLabel: `${stage.vote.chamber === 'house' ? 'House' : 'Senate'} roll call ${stage.vote.roll_number}`,
@@ -1739,7 +1665,7 @@ export function buildJourney(stages: JourneyStage[]): JourneyStageModel[] {
             stage.vote.chamber === 'senate' &&
             stage.vote.passed &&
             stage.vote.yea_total === stage.vote.nay_total,
-          bar: voteBar(stage.vote),
+          sides: voteSides(stage.vote),
         }
       : null,
   }));

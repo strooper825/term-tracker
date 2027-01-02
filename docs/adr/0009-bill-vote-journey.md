@@ -72,3 +72,10 @@ and `17000` (Senate), which ADR 0013 checked against every passing roll call. A 
 that action and no passing roll call is now `passed_no_roll_call`, "Passed, no roll call", dated
 from the action. A passage recorded on or after the day of a failed roll call replaces the
 failure. `no_roll_call` stays for a chamber with no passage on record although a later stage is.
+
+## Update 2027-01-02 (vote colors)
+
+The vote card drew one bar and gave the larger party on each side its full color and the other a
+tint, so one shade could mean Yea or Nay. It now draws a Yea bar and a Nay bar on one scale, every
+vote in the roll call, in the site's party colors. Color means party and the row means the
+position. This replaces the separate vote-bar scheme noted in ADR 0022.

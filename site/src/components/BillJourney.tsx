@@ -8,7 +8,7 @@
 // vote card per chamber that actually held a recorded roll call (House vote / Senate vote).
 // Layout and colors were read directly off the "Bill Detail Redesign" mockup; type sizes now pull
 // from the site's shared scale (tailwind.config.js) instead -- see design-audit-cleanup.
-import type { JourneyStageModel, JourneyTone, JourneyVoteModel, VoteBarModel } from '@/lib/model';
+import type { JourneyStageModel, JourneyTone, JourneyVoteModel, VoteSideModel } from '@/lib/model';
 import { formatNumber } from '@/lib/format';
 
 const TONE: Record<JourneyTone, { text: string }> = {
@@ -113,49 +113,46 @@ export function JourneyStepper({
   );
 }
 
-/** The whole vote as one bar -- Yea segments, then Nay, then Not voting -- so the chamber's split
- *  reads as a single line. The leading segment in each direction (the party that cast more votes
- *  that way) carries its own inline white label; a segment too narrow to hold its label safely
- *  just contributes to the legend below, same as every non-leading segment. */
-function VoteBar({ bar }: { bar: VoteBarModel }) {
+/** One side of the vote: its total, its bar in party colors, and the party counts under it. The
+ *  row says Yea or Nay, so color only ever means party. */
+function VoteSide({ side }: { side: VoteSideModel }) {
   return (
-    <div className="flex flex-col gap-[15px]">
-      <div
-        role="img"
-        aria-label={bar.ariaLabel}
-        className="h-[28.5px] rounded-[3px] overflow-hidden flex"
-      >
-        {bar.segments.map((segment) => (
-          <div
-            key={segment.key}
-            data-party={segment.party ?? 'other'}
-            data-direction={segment.direction}
-            className={`h-full flex items-center min-w-0 ${
-              segment.direction === 'Nay' ? 'justify-end' : 'justify-start'
-            }`}
-            style={{ width: `${segment.pct}%`, background: segment.color }}
-          >
-            {segment.isLeader && segment.pct >= 14 && (
-              <span className="text-meta font-semibold text-white whitespace-nowrap px-[9px] tnum">
-                {segment.barLabel}
-              </span>
-            )}
-          </div>
-        ))}
+    <div data-direction={side.direction} className="flex gap-4">
+      <div className="w-12 flex-none flex flex-col gap-1">
+        <span className="text-label uppercase text-ink2">{side.direction}</span>
+        <span className="text-stat font-semibold tnum leading-none text-ink">
+          {formatNumber(side.count)}
+        </span>
       </div>
-      <div className="h-px bg-rule" />
-      <div className="flex flex-wrap gap-x-5 gap-y-2">
-        {bar.segments.map((segment) => (
-          <span key={segment.key} className="flex items-center gap-2 text-meta">
-            <span
-              aria-hidden
-              className="inline-block w-[10px] h-[10px] rounded-[2px] flex-none"
-              style={{ background: segment.color }}
+      <div className="flex-1 min-w-0 flex flex-col gap-2">
+        <div
+          role="img"
+          aria-label={side.ariaLabel}
+          className="h-7 rounded-[3px] overflow-hidden flex gap-0.5"
+          style={{ width: `${side.pct}%` }}
+        >
+          {side.segments.map((segment) => (
+            <div
+              key={segment.key}
+              data-party={segment.party ?? 'other'}
+              className="h-full min-w-[3px]"
+              style={{ flex: `${segment.pct} 1 0%`, background: segment.color }}
             />
-            <span className="text-ink2">{segment.legendLabel}</span>
-            <span className="text-ink font-semibold tnum">{formatNumber(segment.count)}</span>
-          </span>
-        ))}
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-x-5 gap-y-1.5">
+          {side.segments.map((segment) => (
+            <span key={segment.key} className="flex items-center gap-2 text-meta">
+              <span
+                aria-hidden
+                className="inline-block w-[10px] h-[10px] rounded-[2px] flex-none"
+                style={{ background: segment.color }}
+              />
+              <span className="text-ink2">{segment.label}</span>
+              <span className="text-ink font-semibold tnum">{formatNumber(segment.count)}</span>
+            </span>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -201,28 +198,20 @@ function VoteCard({
           {vote.majority && <span className="text-meta text-ink2">{vote.majority}</span>}
         </div>
 
-        <VoteBar bar={vote.bar} />
+        {vote.sides.map((side) => (
+          <VoteSide key={side.direction} side={side} />
+        ))}
 
-        <div className="flex items-end justify-between gap-4 flex-wrap">
-          <div className="flex gap-6">
-            {(
-              [
-                ['Yea', vote.yeaCount, 'text-ink'],
-                ['Nay', vote.nayCount, 'text-ink'],
-                ['Not voting', vote.notVotingCount, 'text-ink2'],
-              ] as const
-            ).map(([label, count, valueColor]) => (
-              <div key={label} className="flex flex-col gap-1">
-                <span className="text-label uppercase text-ink2">{label}</span>
-                <span className={`text-stat font-semibold tnum leading-none ${valueColor}`}>
-                  {formatNumber(count)}
-                </span>
-              </div>
-            ))}
-          </div>
+        <div className="flex items-baseline justify-between gap-4 flex-wrap">
+          {vote.notVotingCount > 0 && (
+            <span className="text-meta text-ink2">
+              Not voting{' '}
+              <span className="text-ink font-semibold tnum">{formatNumber(vote.notVotingCount)}</span>
+            </span>
+          )}
           <a
             href={vote.href}
-            className="text-label uppercase font-semibold text-ink underline decoration-[#C9CED2] underline-offset-4"
+            className="ml-auto text-label uppercase font-semibold text-ink underline decoration-[#C9CED2] underline-offset-4"
           >
             {vote.linkLabel} →
           </a>

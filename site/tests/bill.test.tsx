@@ -180,15 +180,20 @@ describe('bill page model', () => {
     expect(senate.tally).toBe('64–35');
     expect(senate.href).toBe('#roll-call-senate-1-7');
     expect(senate.linkLabel).toBe('Senate roll call 7');
-    // one bar for the whole vote: Yea by party, then Nay by party, then not voting (none here).
-    // R leads the Yea half (52 to 12) so it gets full red and D a lighter tint; D leads the Nay
-    // half (33 to 0 Republican, since only Independents crossed) so D is full blue there and the
-    // 2 Independent Nay votes read in the same neutral gray as "not voting" -- not a third hue.
-    expect(senate.bar.segments.map((s) => [s.direction, s.party, s.count, s.pct, s.color])).toEqual([
-      ['Yea', 'R', 52, (52 / 99) * 100, '#B8202F'],
-      ['Yea', 'D', 12, (12 / 99) * 100, '#ABC0DD'],
-      ['Nay', 'D', 33, (33 / 99) * 100, '#1F4F92'],
-      ['Nay', null, 2, (2 / 99) * 100, '#676E75'],
+    // one bar per side on a shared scale; the same party is the same color on both
+    expect(senate.sides.map((s) => [s.direction, s.count, s.pct, s.ariaLabel])).toEqual([
+      ['Yea', 64, (64 / 99) * 100, 'Yea 64: Republican 52, Democrat 12'],
+      ['Nay', 35, (35 / 99) * 100, 'Nay 35: Democrat 33, Independent 2'],
+    ]);
+    expect(senate.sides.map((s) => s.segments.map((g) => [g.party, g.count, g.pct, g.color]))).toEqual([
+      [
+        ['R', 52, (52 / 64) * 100, '#B9302F'],
+        ['D', 12, (12 / 64) * 100, '#1F4E9C'],
+      ],
+      [
+        ['D', 33, (33 / 35) * 100, '#1F4E9C'],
+        [null, 2, (2 / 35) * 100, '#6B3FA0'],
+      ],
     ]);
     expect(law[4].date).toBe('Jan 29, 2025');
     expect(law[4].detail).toBe('Became Public Law No: 119-1.');
@@ -210,11 +215,15 @@ describe('bill page model', () => {
       ['Introduced', 'Introduced', 'done', false],
       ['Senate vote', 'Failed', 'failed', true],
     ]);
-    expect(failed[1].vote?.bar.segments.map((s) => [s.direction, s.party, s.count, s.color])).toEqual([
-      ['Yea', 'D', 45, '#1F4F92'],
-      ['Yea', null, 2, '#676E75'],
-      ['Nay', 'R', 53, '#B8202F'],
+    expect(failed[1].vote?.sides.map((s) => s.ariaLabel)).toEqual([
+      'Yea 47: Democrat 45, Independent 2',
+      'Nay 53: Republican 53',
     ]);
+
+    // a unanimous vote keeps its Nay row at zero, with nothing to draw
+    const unanimous = { ...LAW_JOURNEY[1].vote!, yea_total: 64, nay_total: 0, parties: [{ party: 'R', yea: 64, nay: 0 }] };
+    const nay = buildJourney([{ ...LAW_JOURNEY[1], vote: unanimous as never }])[0].vote!.sides[1];
+    expect(nay).toMatchObject({ count: 0, pct: 0, segments: [], ariaLabel: 'Nay 0' });
 
     // a chamber that acted without a roll call reads neutrally and carries no bar
     const noRollCall = buildJourney([
@@ -321,18 +330,16 @@ describe('bill page: given this API row, this text renders', () => {
     expect(within(stages[4]).getByText('Enacted')).toBeInTheDocument();
     expect(within(stages[4]).getByText(/Became Public Law No: 119-1\./)).toBeInTheDocument();
 
-    // the party bar and the roll-call link live in the dedicated vote card for each chamber, one
-    // bar for the whole vote rather than a bar per direction
+    // the party bar and the roll-call link live in the dedicated vote card for each chamber:
+    // one bar for Yea and one for Nay
     const senateCard = screen.getByLabelText('Senate vote');
     expect(within(senateCard).getByRole('link', { name: /Senate roll call 7/ })).toHaveAttribute(
       'href',
       '#roll-call-senate-1-7',
     );
     expect(
-      within(senateCard).getByRole('img', {
-        name: 'Yea · Republican 52, Yea · Democrat 12, Nay · Democrat 33, Nay · Independent 2',
-      }),
-    ).toBeInTheDocument();
+      within(senateCard).getAllByRole('img').map((bar) => bar.getAttribute('aria-label')),
+    ).toEqual(['Yea 64: Republican 52, Democrat 12', 'Nay 35: Democrat 33, Independent 2']);
 
     const houseCard = screen.getByLabelText('House vote');
     expect(within(houseCard).getByRole('link', { name: /House roll call 23/ })).toHaveAttribute(
